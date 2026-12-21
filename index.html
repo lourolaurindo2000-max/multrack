@@ -2,7 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Multitrack">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Multitrack</title>
 <meta name="claude:search" content="Player multitrack escuro no estilo de apps de playback para igrejas e bandas, feito para tablet. Solte um MP3 ou WAV e a IA separa bateria, baixo, outros instrumentos, voz principal e backing vocal, cada um com seu fader de volume, solo e mute, além do master. Repertório com até 10 músicas em cartões, forma de onda com cursor, loop, fade out e avanço automático.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +23,8 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0b0c;--panel:#151516;--btn:#1c1c1e;--line:#262628;--ink:#e9e9ea;--mute:#8a8a8f;--acc:#30d158;--red:#ff453a;--yel:#ffd60a}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
+body{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;min-height:100dvh}
 button{font:inherit;color:inherit;background:var(--btn);border:1px solid #232325;border-radius:8px;cursor:pointer;min-height:44px}
 button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -54,6 +63,7 @@ svg{display:block}
   <button class="tb" id="fade" aria-label="Fade out e parar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c4 0 7 4 9 8s5 6 9 6H3z"/></svg></button>
   <button class="tb sm sep" id="sepBtn" aria-label="Separar as faixas da música aberta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:22px;height:22px;margin:0 auto 2px"><path d="M4 6h16M4 10h10M4 14h13M4 18h7"/></svg>SEPARAR</button>
   <button class="tb sm" id="delBtn" aria-label="Apagar a música aberta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:22px;height:22px;margin:0 auto 2px"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>APAGAR</button>
+  <button class="tb sm hidden" id="instBtn" aria-label="Instalar o app neste aparelho" style="color:var(--acc)">INSTALAR</button>
   <button class="tb sm" id="edit" aria-label="Editar repertório">EDITAR</button>
   <button class="tb sm" id="addBtn" aria-label="Adicionar música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:26px;height:26px"><path d="M3 6h12M3 11h12M3 16h7M17 13v8M13 17h8"/></svg></button>
   <input type="file" id="picFile" accept="image/*" class="hidden">
@@ -134,6 +144,7 @@ svg{display:block}
 .meter b{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,var(--acc) 0,var(--acc) 70%,var(--yel) 86%,var(--red) 100%);box-shadow:0 0 6px #30d15899}
 .db{font-size:11px;color:#6e6e73;font-variant-numeric:tabular-nums;margin-top:6px;height:14px}
 .tn{font-size:13px;color:#d6d6d8;margin-top:4px;max-width:100%;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.tn.ren{cursor:pointer;border-radius:6px}.tn.ren:hover{background:#1c1c1e}.tn.ren u{text-decoration:none;color:#6e6e73;font-size:12px}
 .tn i{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
 .strip.off .th::after{opacity:.35}.strip.off .tn{color:#6e6e73}
 .dl{margin-top:6px;height:24px;min-height:0;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;color:#bdbdc2;background:#1c1c1e;border:1px solid #2e2e31}
@@ -355,7 +366,7 @@ async function pmap(n, lim, fn) {
   await Promise.all(Array.from({ length: Math.min(lim, n) }, run));
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
-  tracks: m.tracks.map(t => ({ name: t.name, color: t.color, mute: !!t.mute })) });
+  tracks: m.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute })) });
 async function cloudUpload(m) {
   const n = m.tracks.length; let done = 0;
   toast('☁ Enviando “' + m.name + '” para a nuvem… 0 de ' + n + ' faixas');
@@ -373,7 +384,7 @@ async function cloudUpload(m) {
 }
 async function cloudDownload(r) {
   const meta = { id: r.id, name: r.name, separated: !!r.separated, artist: r.artist || '', cover: r.cover || null, created: Number(r.created) || Date.now(), dur: r.dur, master: 100, cloud: true,
-    tracks: r.tracks.map(t => ({ name: t.name, color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
+    tracks: r.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -420,6 +431,10 @@ async function cloudSync(quiet) {
     for (const r of rows) {
       const m = songs.find(s => s.id === r.id);
       if (m && m.cloud && (m.cover !== (r.cover || null) || m.name !== r.name)) { m.cover = r.cover || null; m.name = r.name; await putSong(m).catch(() => {}); }
+      if (m && m.cloud && r.tracks && r.tracks.length === m.tracks.length && r.tracks.some((x, i) => x.name !== m.tracks[i].name)) {
+        r.tracks.forEach((x, i) => { m.tracks[i].name = x.name; m.tracks[i].orig = x.orig || m.tracks[i].orig || ''; if (cur && cur.meta === m && cur.tracks[i]) { cur.tracks[i].name = x.name; cur.tracks[i].orig = m.tracks[i].orig; } });
+        await putSong(m).catch(() => {}); if (cur && cur.meta === m) buildMixer();
+      }
     }
     renderSet();
     // novas que vieram de outro aparelho
@@ -524,7 +539,7 @@ function ui() {
 /* ---------- forma de onda ---------- */
 let peaks = null;
 function computePeaks(w) {
-  const src = cur.tracks.filter(t => t.name !== 'Original');
+  const src = cur.tracks.filter(t => roleOf(t) !== 'Original');
   const use = src.length ? src : cur.tracks;
   const out = new Float32Array(w);
   for (const t of use) {
@@ -567,7 +582,7 @@ function strip(t, i) {
       <div class="sbtns"><button class="m${t.mute ? ' on' : ''}" data-i="${i}" aria-label="Mudo ${esc(t.name)}">M</button><button class="s${t.solo ? ' on' : ''}" data-i="${i}" aria-label="Solo ${esc(t.name)}">S</button></div>
       <div class="fz">${fd('f' + i, t.vol, t.name, i)}<div class="meter"><b id="mt${i}"></b></div></div>
       <div class="db" id="d${i}">${dbText(t.vol)}</div>
-      <div class="tn"><i style="background:${t.color};color:${t.color}"></i>${esc(t.name)}</div>
+      <div class="tn${cur ? ' ren' : ''}"${cur ? ` data-ren="${i}" role="button" title="Tocar para renomear" aria-label="Renomear a faixa ${esc(t.name)}"` : ''}><i style="background:${t.color};color:${t.color}"></i>${esc(t.name)}${cur ? ' <u>✎</u>' : ''}</div>
       ${cur ? `<button class="dl" data-dl="${i}" aria-label="Baixar a faixa ${esc(t.name)} em MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>MP3</button>` : ''}
     </div>`;
 }
@@ -615,6 +630,7 @@ mixEl.addEventListener('keydown', e => {
 });
 mixEl.addEventListener('wheel', e => { const el = e.target.closest('.fd'); if (!el) return; e.preventDefault(); setVol(el, +el.getAttribute('aria-valuenow') - Math.sign(e.deltaY) * 2); }, { passive: false });
 $('strips').addEventListener('click', e => {
+  const rn = e.target.closest('[data-ren]'); if (rn) return renameTrack(+rn.dataset.ren);
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.dl != null) return downloadTrack(+b.dataset.dl, b);
   const t = list()[b.dataset.i]; if (!t) return;
@@ -656,8 +672,9 @@ async function openSong(meta) {
   const tracks = meta.tracks.map((m, i) => mkTrack(m, bufs[i]));
   setCurrent(meta, tracks);
 }
+const roleOf = t => t.orig || t.name; // nome original da faixa (Bateria, Baixo, Outros, Original…)
 function mkTrack(m, buf) {
-  const t = { name: m.name, color: m.color, vol: m.vol ?? 100, mute: !!m.mute, solo: !!m.solo, buf };
+  const t = { name: m.name, orig: m.orig || '', color: m.color, vol: m.vol ?? 100, mute: !!m.mute, solo: !!m.solo, buf };
   t.g = ctx.createGain(); t.mg = ctx.createGain(); t.an = ctx.createAnalyser(); t.an.fftSize = 1024;
   t.g.connect(t.mg); t.mg.connect(t.an); t.an.connect(master); t.lvl = 0;
   return t;
@@ -958,12 +975,12 @@ $('sepBtn').onclick = async () => {
   if (!cur || cur.meta.separated) return;
   if (playing) pause();
   const old = cur.meta;
-  const src = cur.tracks.find(t => t.name === 'Original') || cur.tracks[0];
+  const src = cur.tracks.find(t => roleOf(t) === 'Original') || cur.tracks[0];
   let stage = 'separando com IA';
   try {
     showProg('Separando as faixas', 'Preparando…', 0, '', '');
     let L, R;
-    if (cur.tracks.length === 1 || src.name === 'Original') {
+    if (cur.tracks.length === 1 || roleOf(src) === 'Original') {
       L = src.buf.getChannelData(0).slice(); R = (src.buf.numberOfChannels > 1 ? src.buf.getChannelData(1) : src.buf.getChannelData(0)).slice();
     } else { // várias faixas: separa a soma delas
       const n = Math.max(...cur.tracks.map(t => t.buf.length)); L = new Float32Array(n); R = new Float32Array(n);
@@ -1042,6 +1059,20 @@ $('wave').addEventListener('pointerdown', e => {
 });
 $('wave').addEventListener('pointerup', () => { scrub = false; });
 
+/* ---------- renomear uma faixa (ex.: "Outros" vira "Teclado") ---------- */
+function renameTrack(i) {
+  if (!cur || !cur.tracks[i]) return;
+  const t = cur.tracks[i], m = cur.meta.tracks[i];
+  const v = prompt('Novo nome para a faixa “' + t.name + '”\n(ex.: Teclado, Violão, Guitarra, Voz, Coral)', t.name);
+  if (v == null) return;
+  const nm = v.trim().slice(0, 24); if (!nm || nm === t.name) return;
+  if (!m.orig) m.orig = t.orig || t.name; t.orig = m.orig;
+  t.name = nm; m.name = nm;
+  buildMixer(); putSong(cur.meta).catch(() => {});
+  if (cloudOn() && cur.meta.cloud) sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(cur.meta.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(cur.meta).tracks }) }).catch(() => {});
+  toast('Faixa renomeada para “' + nm + '”.');
+}
+
 /* ---------- baixar uma faixa separada (ex.: só a voz) ---------- */
 async function downloadTrack(i, btn) {
   if (!cur || !cur.tracks[i]) return;
@@ -1063,7 +1094,7 @@ async function downloadTrack(i, btn) {
 /* ---------- acordes detectados automaticamente (como no Moises) ---------- */
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const CH_NAMES = [...NOTES, ...NOTES.map(n => n + 'm'), ''];  // 0-11 maior, 12-23 menor, 24 = sem acorde
-const CH_V = 2, PXS = 70; // versão do detector; pixels por segundo na linha do tempo
+const CH_V = 3, PXS = 48; // versão do detector; pixels por segundo na linha do tempo
 function fft(re, im) { // FFT complexa no lugar (tamanho potência de 2)
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
@@ -1089,9 +1120,9 @@ function monoOf(bufs, dec) {
   return out;
 }
 async function detectChords(tracks, token) {
-  const pick = n => tracks.filter(t => t.name === n).map(t => t.buf);
-  const sep = tracks.some(t => t.name === 'Baixo');
-  const harm = sep ? [...pick('Baixo'), ...pick('Outros')] : tracks.filter(t => t.name !== 'Bateria').map(t => t.buf);
+  const pick = n => tracks.filter(t => roleOf(t) === n).map(t => t.buf);
+  const sep = tracks.some(t => roleOf(t) === 'Baixo');
+  const harm = sep ? [...pick('Baixo'), ...pick('Outros')] : tracks.filter(t => roleOf(t) !== 'Bateria').map(t => t.buf);
   const bass = sep ? pick('Baixo') : harm;
   if (!harm.length) return [];
   const DEC = 4, FS = SR / DEC, N = 8192, HOP = 2048;
@@ -1115,9 +1146,10 @@ async function detectChords(tracks, token) {
   if (!frames) return [];
   const emax = Math.max(...energy) || 1;
   // pontuação de cada acorde em cada momento
-  const S = 25, score = [];
+  const S = 25, score = [], W = 2;
+  const avg = (arr, f) => { const o = new Float32Array(12); let n = 0; for (let j = Math.max(0, f - W); j <= Math.min(frames - 1, f + W); j++) { n++; for (let q = 0; q < 12; q++) o[q] += arr[j][q]; } for (let q = 0; q < 12; q++) o[q] /= n; return o; };
   for (let f = 0; f < frames; f++) {
-    const c = chroma[f].map(v => Math.log1p(v)), bc = bchroma[f];
+    const c = avg(chroma, f).map(v => Math.log1p(v)), bc = avg(bchroma, f);
     const cm = Math.max(...c) || 1, bm = Math.max(...bc) || 1, sc = new Float32Array(S);
     let tot = 0; for (let i = 0; i < 12; i++) { c[i] /= cm; tot += c[i]; }
     for (let r = 0; r < 12; r++) for (let q = 0; q < 2; q++) {
@@ -1128,7 +1160,7 @@ async function detectChords(tracks, token) {
     score.push(sc);
   }
   // caminho mais provável (evita trocar de acorde a cada instante)
-  const PEN = 0.45, back = [], acc = Float32Array.from(score[0]);
+  const PEN = 1.6, back = [], acc = Float32Array.from(score[0]);
   for (let f = 1; f < frames; f++) {
     let best = 0; for (let s = 1; s < S; s++) if (acc[s] > acc[best]) best = s;
     const bk = new Uint8Array(S), nx = new Float32Array(S);
@@ -1139,7 +1171,7 @@ async function detectChords(tracks, token) {
   const path = new Uint8Array(frames); path[frames - 1] = s;
   for (let f = frames - 1; f > 0; f--) { s = back[f - 1][s]; path[f - 1] = s; }
   // vira lista de trechos [início, acorde], juntando os muito curtos
-  const tAt = f => Math.max(0, (f * HOP + N / 4) / FS);
+  const tAt = f => Math.max(0, (f * HOP + N / 2) / FS - 0.1);
   let seg = [];
   for (let f = 0; f < frames; f++) if (!seg.length || seg[seg.length - 1][1] !== path[f]) seg.push([tAt(f), path[f]]);
   const dur = H.length / FS;
@@ -1147,7 +1179,7 @@ async function detectChords(tracks, token) {
     const out = [];
     for (let i = 0; i < seg.length; i++) {
       const len = (i + 1 < seg.length ? seg[i + 1][0] : dur) - seg[i][0];
-      if (len < 0.6 && out.length) continue; // curto demais: fica com o anterior
+      if (len < 1.0 && out.length) continue; // curto demais: fica com o anterior
       if (out.length && out[out.length - 1][1] === seg[i][1]) continue;
       out.push(seg[i]);
     }
@@ -1180,6 +1212,7 @@ async function chordsFor(c) {
 }
 function chordFrame(p) {
   if (!cur || prefs.chords === false || !cur.meta.chords || cur.meta.chords.v !== CH_V) return;
+  if (playing && ctx) p = Math.max(0, p - (ctx.outputLatency || 0) - (ctx.baseLatency || 0)); // o que você ouve agora
   const L = cur.meta.chords.c, w = $('ctl').clientWidth;
   $('ctrack').style.transform = 'translateX(' + (w * 0.22 - p * PXS).toFixed(1) + 'px)';
   let lo = 0, hi = L.length - 1, i = -1;
@@ -1190,6 +1223,27 @@ function chordFrame(p) {
   const el = i >= 0 ? $('ctrack').querySelector('span[data-i="' + i + '"]') : null; if (el) el.classList.add('on');
   $('cNow').textContent = i >= 0 && L[i][1] !== 24 ? CH_NAMES[L[i][1]] : '–';
 }
+
+/* ---------- app instalável (celular e tablet) e tela fixa ---------- */
+const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('instBtn').classList.remove('hidden'); });
+addEventListener('appinstalled', () => { installEv = null; $('instBtn').classList.add('hidden'); toast('Multitrack instalado! Abra pelo ícone na tela inicial.'); });
+if (isIOS && !standalone()) $('instBtn').classList.remove('hidden');
+$('instBtn').onclick = async () => {
+  if (installEv) { installEv.prompt(); const r = await installEv.userChoice.catch(() => null); if (r && r.outcome === 'accepted') $('instBtn').classList.add('hidden'); installEv = null; return; }
+  if (isIOS) toast('No iPhone/iPad: toque em Compartilhar (quadrado com seta) e depois em “Adicionar à Tela de Início”.', true);
+  else toast('Abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.', true);
+};
+// sem zoom de pinça (iPhone/iPad ignoram o user-scalable)
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+// a tela não apaga enquanto o Multitrack está aberto
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', keepAwake);
+addEventListener('pointerdown', keepAwake, { once: true });
+keepAwake();
 
 /* ---------- loop de tela ---------- */
 const tbuf = new Float32Array(1024);
