@@ -103,6 +103,17 @@ svg{display:block}
 </section>
 
 <style>
+.chords{display:flex;align-items:stretch;background:#0b0c0b;border-bottom:1px solid var(--line);height:clamp(64px,10vh,84px)}
+.cnow{flex:0 0 clamp(96px,14vw,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#0f1110}
+.cnow small{font-size:10px;letter-spacing:.12em;color:var(--mute);font-weight:600}
+.cnow b{font-size:clamp(30px,5vh,42px);font-weight:700;color:var(--acc);line-height:1.05;text-shadow:0 0 14px #30d15866;white-space:nowrap}
+.cnow b.wait{font-size:13px;font-weight:500;color:var(--mute);text-shadow:none;text-align:center}
+.ctl{flex:1 1 auto;position:relative;overflow:hidden}
+.ctrack{position:absolute;top:0;bottom:0;left:0;will-change:transform}
+.ctrack span{position:absolute;top:10px;bottom:10px;display:flex;align-items:center;padding:0 10px;border-left:2px solid #2c2c2f;font-size:clamp(17px,2.6vh,22px);font-weight:600;color:#9a9a9f;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+.ctrack span.on{color:#fff;border-left-color:var(--acc);background:linear-gradient(90deg,#30d15826,transparent 70%)}
+.ctrack span.n{color:#444}
+.cph{position:absolute;top:0;bottom:0;left:22%;width:2px;background:#fff;box-shadow:0 0 8px #fffa;pointer-events:none;z-index:1}
 .mix{flex:1 1 auto;display:flex;min-height:300px;background:#0e0e0f}
 .strips{flex:1 1 auto;display:flex;overflow-x:auto;scrollbar-width:thin}
 .strip{flex:1 0 74px;max-width:120px;display:flex;flex-direction:column;align-items:center;border-right:1px solid #1e1e20;padding:10px 0 10px;position:relative}
@@ -125,6 +136,8 @@ svg{display:block}
 .tn{font-size:13px;color:#d6d6d8;margin-top:4px;max-width:100%;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
 .tn i{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
 .strip.off .th::after{opacity:.35}.strip.off .tn{color:#6e6e73}
+.dl{margin-top:6px;height:24px;min-height:0;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;color:#bdbdc2;background:#1c1c1e;border:1px solid #2e2e31}
+.dl svg{width:13px;height:13px}.dl:hover{color:var(--acc);border-color:var(--acc)}.dl:disabled{opacity:.5}
 .side{flex:0 0 auto;display:flex;border-left:1px solid #222}
 .tools{width:76px;display:flex;flex-direction:column;gap:10px;align-items:center;padding:14px 0;border-right:1px solid #1e1e20}
 .tools button{width:52px;height:48px;min-height:0;display:grid;place-items:center;padding:0;font-size:10px;font-weight:700;line-height:1.15;color:#bdbdc2}
@@ -134,6 +147,10 @@ svg{display:block}
 .strip.master{flex:0 0 96px;max-width:none;border-right:0}
 .strip.master .th{--lc:#5ac8fa}
 </style>
+<section class="chords hidden" id="chords" aria-label="Acordes da música">
+  <div class="cnow"><small>ACORDE</small><b id="cNow">–</b></div>
+  <div class="ctl" id="ctl"><div class="ctrack" id="ctrack"></div><div class="cph"></div></div>
+</section>
 <main class="mix">
   <div class="strips" id="strips"></div>
   <div class="side">
@@ -143,6 +160,7 @@ svg{display:block}
       <button id="tsolo" aria-label="Limpar solos">SOLO<br>OFF</button>
       <button id="tloop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
       <button id="tnext" aria-label="Avançar sozinho para a próxima música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 7.5a4.5 4.5 0 1 0 0 9M15 16.5a4.5 4.5 0 1 0 0-9M8 12h8"/></svg></button>
+      <button id="tchord" aria-label="Mostrar ou esconder os acordes">CIFRA</button>
     </div>
     <div id="mstrip" style="display:flex"></div>
   </div>
@@ -497,6 +515,8 @@ function ui() {
   $('wtag').classList.toggle('hidden', !cur);
   $('loop').classList.toggle('on', prefs.loop); $('tloop').classList.toggle('on', prefs.loop);
   $('tnext').classList.toggle('on', prefs.next);
+  $('tchord').classList.toggle('on', prefs.chords !== false);
+  $('chords').classList.toggle('hidden', !cur || prefs.chords === false);
   $('nTracks').textContent = cur ? cur.tracks.length : 0;
   if (!cur) { $('pos').textContent = '00:00'; $('dur').textContent = '0:00 / 0:00'; }
 }
@@ -548,6 +568,7 @@ function strip(t, i) {
       <div class="fz">${fd('f' + i, t.vol, t.name, i)}<div class="meter"><b id="mt${i}"></b></div></div>
       <div class="db" id="d${i}">${dbText(t.vol)}</div>
       <div class="tn"><i style="background:${t.color};color:${t.color}"></i>${esc(t.name)}</div>
+      ${cur ? `<button class="dl" data-dl="${i}" aria-label="Baixar a faixa ${esc(t.name)} em MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>MP3</button>` : ''}
     </div>`;
 }
 function buildMixer() {
@@ -595,6 +616,7 @@ mixEl.addEventListener('keydown', e => {
 mixEl.addEventListener('wheel', e => { const el = e.target.closest('.fd'); if (!el) return; e.preventDefault(); setVol(el, +el.getAttribute('aria-valuenow') - Math.sign(e.deltaY) * 2); }, { passive: false });
 $('strips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.dl != null) return downloadTrack(+b.dataset.dl, b);
   const t = list()[b.dataset.i]; if (!t) return;
   if (b.classList.contains('s')) t.solo = !t.solo; else t.mute = !t.mute;
   b.classList.toggle('on'); applyMix();
@@ -603,6 +625,7 @@ $('t0db').onclick = () => { list().forEach((t, i) => { t.vol = 100; setFd($('f' 
 $('tmute').onclick = () => { const L = list(), all = L.every(t => t.mute); L.forEach(t => t.mute = !all); buildMixer(); };
 $('tsolo').onclick = () => { list().forEach(t => t.solo = false); buildMixer(); };
 $('tloop').onclick = $('loop').onclick = () => { prefs.loop = !prefs.loop; savePrefs(); ui(); };
+$('tchord').onclick = () => { prefs.chords = prefs.chords === false; savePrefs(); ui(); if (prefs.chords && cur) chordsFor(cur); };
 $('tnext').onclick = () => { prefs.next = !prefs.next; savePrefs(); ui(); renderSet(); toast(prefs.next ? 'Avanço automático ligado: ao terminar, a próxima música começa.' : 'Avanço automático desligado.'); };
 $('fade').onclick = () => {
   if (!playing || fading) return;
@@ -642,6 +665,7 @@ function mkTrack(m, buf) {
 function setCurrent(meta, tracks) {
   if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} });
   cur = { meta, tracks, dur: Math.max(...tracks.map(t => t.buf.duration)) };
+  chordsFor(cur);
   masterVol = meta.master ?? 100; offset = 0; peaks = null;
   buildMixer(); renderSet(); ui(); drawWave();
   const c = $('set').querySelector('.card.cur'); if (c) c.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
@@ -1018,6 +1042,155 @@ $('wave').addEventListener('pointerdown', e => {
 });
 $('wave').addEventListener('pointerup', () => { scrub = false; });
 
+/* ---------- baixar uma faixa separada (ex.: só a voz) ---------- */
+async function downloadTrack(i, btn) {
+  if (!cur || !cur.tracks[i]) return;
+  const c = cur, t = c.tracks[i], fname = (c.meta.name + ' - ' + t.name).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.mp3';
+  if (btn) btn.disabled = true;
+  try {
+    toast('Preparando “' + t.name + '” para baixar…');
+    const st = await getAudio(c.meta.id + ':' + i).catch(() => null);
+    let blob;
+    if (st && st.mp3) blob = new Blob([st.mp3], { type: 'audio/mpeg' });
+    else { const ch = []; for (let k = 0; k < t.buf.numberOfChannels; k++) ch.push(t.buf.getChannelData(k).slice()); blob = await toMp3(ch); }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast('“' + fname + '” baixado.');
+  } catch (e) { toast('Não consegui preparar o download (' + ((e && e.message) || e) + ').'); }
+  finally { if (btn) btn.disabled = false; }
+}
+
+/* ---------- acordes detectados automaticamente (como no Moises) ---------- */
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const CH_NAMES = [...NOTES, ...NOTES.map(n => n + 'm'), ''];  // 0-11 maior, 12-23 menor, 24 = sem acorde
+const CH_V = 2, PXS = 70; // versão do detector; pixels por segundo na linha do tempo
+function fft(re, im) { // FFT complexa no lugar (tamanho potência de 2)
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const p = i + k, q = p + h, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+// soma as faixas escolhidas em mono, já reduzindo para 11025 Hz
+function monoOf(bufs, dec) {
+  const n = Math.floor(Math.max(...bufs.map(b => b.length)) / dec), out = new Float32Array(n);
+  for (const b of bufs) for (let c = 0; c < b.numberOfChannels; c++) {
+    const d = b.getChannelData(c), g = 1 / (dec * b.numberOfChannels);
+    for (let i = 0, k = 0; i < n && k + dec <= d.length; i++, k += dec) { let s = 0; for (let j = 0; j < dec; j++) s += d[k + j]; out[i] += s * g; }
+  }
+  return out;
+}
+async function detectChords(tracks, token) {
+  const pick = n => tracks.filter(t => t.name === n).map(t => t.buf);
+  const sep = tracks.some(t => t.name === 'Baixo');
+  const harm = sep ? [...pick('Baixo'), ...pick('Outros')] : tracks.filter(t => t.name !== 'Bateria').map(t => t.buf);
+  const bass = sep ? pick('Baixo') : harm;
+  if (!harm.length) return [];
+  const DEC = 4, FS = SR / DEC, N = 8192, HOP = 2048;
+  const H = monoOf(harm, DEC), B = bass === harm ? H : monoOf(bass, DEC);
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const noteOf = new Int16Array(N / 2); // nota MIDI de cada faixa de frequência
+  for (let k = 1; k < N / 2; k++) noteOf[k] = Math.round(69 + 12 * Math.log2(k * FS / N / 440));
+  const frames = Math.max(0, Math.floor((H.length - N) / HOP) + 1);
+  const chroma = [], bchroma = [], energy = new Float32Array(frames);
+  const re = new Float32Array(N), im = new Float32Array(N);
+  const spec = (src, o) => { for (let i = 0; i < N; i++) { re[i] = (src[o + i] || 0) * win[i]; im[i] = 0; } fft(re, im); };
+  for (let f = 0; f < frames; f++) {
+    if (f % 40 === 0) { await new Promise(r => setTimeout(r, 0)); if (token !== chordTok) return null; }
+    const o = f * HOP, c = new Float32Array(12), bc = new Float32Array(12);
+    spec(H, o); let e = 0;
+    for (let k = 1; k < N / 2; k++) { const m = noteOf[k]; if (m < 36 || m > 95) continue; const v = Math.hypot(re[k], im[k]); e += v * v; c[m % 12] += v; }
+    if (B !== H) spec(B, o);
+    for (let k = 1; k < N / 2; k++) { const m = noteOf[k]; if (m < 28 || m > 55) continue; bc[m % 12] += Math.hypot(re[k], im[k]); }
+    energy[f] = e; chroma.push(c); bchroma.push(bc);
+  }
+  if (!frames) return [];
+  const emax = Math.max(...energy) || 1;
+  // pontuação de cada acorde em cada momento
+  const S = 25, score = [];
+  for (let f = 0; f < frames; f++) {
+    const c = chroma[f].map(v => Math.log1p(v)), bc = bchroma[f];
+    const cm = Math.max(...c) || 1, bm = Math.max(...bc) || 1, sc = new Float32Array(S);
+    let tot = 0; for (let i = 0; i < 12; i++) { c[i] /= cm; tot += c[i]; }
+    for (let r = 0; r < 12; r++) for (let q = 0; q < 2; q++) {
+      const t3 = (r + (q ? 3 : 4)) % 12, t5 = (r + 7) % 12, inn = c[r] + c[t3] + c[t5];
+      sc[q * 12 + r] = inn / 3 - (tot - inn) / 9 * 0.6 + 0.3 * (bc[r] / bm) + (q ? 0 : 0.01);
+    }
+    sc[24] = energy[f] < emax * 0.004 ? 2 : -1; // silêncio
+    score.push(sc);
+  }
+  // caminho mais provável (evita trocar de acorde a cada instante)
+  const PEN = 0.45, back = [], acc = Float32Array.from(score[0]);
+  for (let f = 1; f < frames; f++) {
+    let best = 0; for (let s = 1; s < S; s++) if (acc[s] > acc[best]) best = s;
+    const bk = new Uint8Array(S), nx = new Float32Array(S);
+    for (let s = 0; s < S; s++) { const stay = acc[s], jump = acc[best] - PEN; if (stay >= jump) { nx[s] = stay + score[f][s]; bk[s] = s; } else { nx[s] = jump + score[f][s]; bk[s] = best; } }
+    back.push(bk); acc.set(nx);
+  }
+  let s = 0; for (let i = 1; i < S; i++) if (acc[i] > acc[s]) s = i;
+  const path = new Uint8Array(frames); path[frames - 1] = s;
+  for (let f = frames - 1; f > 0; f--) { s = back[f - 1][s]; path[f - 1] = s; }
+  // vira lista de trechos [início, acorde], juntando os muito curtos
+  const tAt = f => Math.max(0, (f * HOP + N / 4) / FS);
+  let seg = [];
+  for (let f = 0; f < frames; f++) if (!seg.length || seg[seg.length - 1][1] !== path[f]) seg.push([tAt(f), path[f]]);
+  const dur = H.length / FS;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = [];
+    for (let i = 0; i < seg.length; i++) {
+      const len = (i + 1 < seg.length ? seg[i + 1][0] : dur) - seg[i][0];
+      if (len < 0.6 && out.length) continue; // curto demais: fica com o anterior
+      if (out.length && out[out.length - 1][1] === seg[i][1]) continue;
+      out.push(seg[i]);
+    }
+    seg = out;
+  }
+  return seg.map(([t, k]) => [Math.round(t * 100) / 100, k]);
+}
+let chordTok = 0, chordIdx = -2;
+async function chordsFor(c) {
+  const tok = ++chordTok; chordIdx = -2;
+  $('ctrack').innerHTML = '';
+  if (prefs.chords === false) return;
+  const m = c.meta;
+  if (!(m.chords && m.chords.v === CH_V)) {
+    $('cNow').className = 'wait'; $('cNow').textContent = 'Lendo os acordes…';
+    let list = null;
+    try { list = await detectChords(c.tracks, tok); } catch (e) { console.warn('acordes', e); list = []; }
+    if (list === null || tok !== chordTok || cur !== c) return;
+    m.chords = { v: CH_V, c: list };
+    if (songs.includes(m)) putSong(m).catch(() => {});
+  }
+  if (tok !== chordTok || cur !== c) return;
+  const L = m.chords.c, end = c.dur;
+  $('ctrack').innerHTML = L.map(([t, k], i) => {
+    const w = ((i + 1 < L.length ? L[i + 1][0] : end) - t) * PXS;
+    return `<span data-i="${i}" class="${k === 24 ? 'n' : ''}" style="left:${(t * PXS).toFixed(1)}px;width:${Math.max(2, w).toFixed(1)}px">${CH_NAMES[k] || '·'}</span>`;
+  }).join('');
+  $('cNow').className = ''; $('cNow').textContent = '–';
+  chordFrame(position());
+}
+function chordFrame(p) {
+  if (!cur || prefs.chords === false || !cur.meta.chords || cur.meta.chords.v !== CH_V) return;
+  const L = cur.meta.chords.c, w = $('ctl').clientWidth;
+  $('ctrack').style.transform = 'translateX(' + (w * 0.22 - p * PXS).toFixed(1) + 'px)';
+  let lo = 0, hi = L.length - 1, i = -1;
+  while (lo <= hi) { const md = (lo + hi) >> 1; if (L[md][0] <= p) { i = md; lo = md + 1; } else hi = md - 1; }
+  if (i === chordIdx) return;
+  const old = $('ctrack').querySelector('span.on'); if (old) old.classList.remove('on');
+  chordIdx = i;
+  const el = i >= 0 ? $('ctrack').querySelector('span[data-i="' + i + '"]') : null; if (el) el.classList.add('on');
+  $('cNow').textContent = i >= 0 && L[i][1] !== 24 ? CH_NAMES[L[i][1]] : '–';
+}
+
 /* ---------- loop de tela ---------- */
 const tbuf = new Float32Array(1024);
 function peakOf(an) { an.getFloatTimeDomainData(tbuf); let m = 0; for (const v of tbuf) { const a = v < 0 ? -v : v; if (a > m) m = a; } return m; }
@@ -1036,6 +1209,7 @@ function frame(ts) {
       const el = $('mt' + i); if (el) el.style.height = t.lvl + '%';
     });
     if (masterAn) { const v = playing ? meterH(peakOf(masterAn)) : 0; cur.mlvl = Math.max(v, (cur.mlvl || 0) - 2.5); for (const id of ['mtM', 'mtM2']) { const el = $(id); if (el) el.style.height = cur.mlvl + '%'; } }
+    chordFrame(p);
   } else $('ph').style.left = '0%';
   requestAnimationFrame(frame);
 }
