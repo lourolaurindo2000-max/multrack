@@ -296,6 +296,108 @@ let prefs = { loop: false, next: false };
 try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem('mt-prefs') || '{}')); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem('mt-prefs', JSON.stringify(prefs)); } catch (e) {} };
 
+/* ---------- nuvem (Supabase): a música enviada num aparelho aparece nos outros ---------- */
+const CLOUD = { url: 'https://bmgvovbvrcpbhkcetqcq.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJtZ3ZvdmJ2cmNwYmhrY2V0cWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODAzMTAsImV4cCI6MjExMzQ1NjMxMH0.1dMcZ9icP6fpIinoJjedXrjP4wPLpjnO1jfyh1Xn7Kg' }; // preenchido com o projeto "multitrack" do Supabase
+const cloudOn = () => !!(CLOUD.url && CLOUD.key);
+const KBPS = 128;
+async function sb(path, opt = {}) {
+  const r = await fetch(CLOUD.url + path, Object.assign({}, opt, { headers: Object.assign({ apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key }, opt.headers || {}) }));
+  if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (e) {} throw new Error('nuvem respondeu ' + r.status + (t ? ': ' + t : '')); }
+  return r;
+}
+let mp3w = null, mp3n = 0; const mp3wait = {};
+function toMp3(ch) {
+  if (!mp3w) {
+    mp3w = new Worker('mp3-worker.js');
+    mp3w.onmessage = e => { const f = mp3wait[e.data.id]; delete mp3wait[e.data.id]; if (f) e.data.error ? f.rej(new Error(e.data.error)) : f.res(e.data.blob); };
+    mp3w.onerror = e => { Object.keys(mp3wait).forEach(k => { mp3wait[k].rej(new Error('conversor de MP3 falhou')); delete mp3wait[k]; }); mp3w = null; };
+  }
+  const id = ++mp3n;
+  return new Promise((res, rej) => { mp3wait[id] = { res, rej }; mp3w.postMessage({ id, ch, sr: SR, kbps: KBPS }); });
+}
+const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
+  tracks: m.tracks.map(t => ({ name: t.name, color: t.color, mute: !!t.mute })) });
+async function cloudUpload(m) {
+  const n = m.tracks.length;
+  for (let i = 0; i < n; i++) {
+    toast('☁ Enviando “' + m.name + '” para a nuvem… faixa ' + (i + 1) + ' de ' + n);
+    const ch = await getAudio(m.id + ':' + i);
+    if (!ch) throw new Error('faltou o áudio da faixa ' + (i + 1));
+    const blob = ch.mp3 ? new Blob([ch.mp3], { type: 'audio/mpeg' }) : await toMp3(ch);
+    await sb('/storage/v1/object/multitrack/' + m.id + '/' + i + '.mp3', { method: 'POST', headers: { 'content-type': 'audio/mpeg', 'x-upsert': 'true' }, body: blob });
+  }
+  // a ficha da música só entra depois de todas as faixas, para os outros aparelhos nunca baixarem pela metade
+  await sb('/rest/v1/mt_songs', { method: 'POST', headers: { 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(cloudRow(m)) });
+  m.cloud = true; await putSong(m).catch(() => {});
+  toast('☁ “' + m.name + '” está na nuvem: já aparece nos outros aparelhos.');
+}
+async function cloudDownload(r) {
+  const meta = { id: r.id, name: r.name, separated: !!r.separated, artist: r.artist || '', cover: r.cover || null, created: Number(r.created) || Date.now(), dur: r.dur, master: 100, cloud: true,
+    tracks: r.tracks.map(t => ({ name: t.name, color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
+  const n = meta.tracks.length;
+  for (let i = 0; i < n; i++) {
+    toast('☁ Recebendo “' + meta.name + '”… faixa ' + (i + 1) + ' de ' + n);
+    const res = await sb('/storage/v1/object/public/multitrack/' + r.id + '/' + i + '.mp3', { cache: 'no-store' });
+    await putAudio(r.id + ':' + i, { mp3: await res.arrayBuffer() });
+  }
+  await putSong(meta);
+  songs.push(meta); songs.sort((a, b) => a.created - b.created); renderSet();
+  toast('☁ “' + meta.name + '” chegou da nuvem.');
+}
+const pendDel = () => { try { return JSON.parse(localStorage.getItem('mt-del') || '[]'); } catch (e) { return []; } };
+const setPendDel = a => { try { localStorage.setItem('mt-del', JSON.stringify(a)); } catch (e) {} };
+async function cloudDelete(id, n) {
+  await sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  const prefixes = []; for (let i = 0; i < Math.max(n, 8); i++) prefixes.push(id + '/' + i + '.mp3');
+  await sb('/storage/v1/object/multitrack', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes }) }).catch(() => {});
+}
+// apaga deste aparelho e da nuvem (se a internet falhar, tenta de novo na próxima sincronização)
+async function removeSong(m) {
+  await delSong(m).catch(() => {}); songs = songs.filter(s => s.id !== m.id);
+  if (!cloudOn()) return;
+  setPendDel(pendDel().filter(d => d.id !== m.id).concat([{ id: m.id, n: m.tracks.length }]));
+  cloudSync(true);
+}
+function cloudCover(m) {
+  if (cloudOn() && m.cloud) sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ cover: m.cover }) }).catch(() => {});
+}
+let syncing = false, syncAgain = false, fullWarned = false;
+async function cloudSync(quiet) {
+  if (!cloudOn() || navigator.onLine === false) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
+  try {
+    for (const d of pendDel()) { await cloudDelete(d.id, d.n); setPendDel(pendDel().filter(x => x.id !== d.id)); }
+    const rows = await (await sb('/rest/v1/mt_songs?select=*&order=created.asc', { cache: 'no-store' })).json();
+    const ids = new Set(rows.map(r => r.id));
+    // apagadas em outro aparelho
+    for (const m of songs.filter(s => s.cloud && !ids.has(s.id))) {
+      if (cur && cur.meta.id === m.id) continue; // a que está aberta sai na próxima vez
+      await delSong(m).catch(() => {}); songs = songs.filter(s => s !== m);
+    }
+    // foto ou nome trocados em outro aparelho
+    for (const r of rows) {
+      const m = songs.find(s => s.id === r.id);
+      if (m && m.cloud && (m.cover !== (r.cover || null) || m.name !== r.name)) { m.cover = r.cover || null; m.name = r.name; await putSong(m).catch(() => {}); }
+    }
+    renderSet();
+    // novas que vieram de outro aparelho
+    for (const r of rows) {
+      if (songs.some(s => s.id === r.id)) continue;
+      if (songs.length >= MAX) { if (!fullWarned) { fullWarned = true; toast('Repertório cheio: apague uma música para receber as outras da nuvem.'); } break; }
+      await cloudDownload(r);
+    }
+    // feitas aqui e que ainda não subiram
+    for (const m of songs.filter(s => !s.cloud)) await cloudUpload(m);
+  } catch (e) {
+    console.warn('nuvem', e);
+    if (!quiet) toast('Não consegui falar com a nuvem (' + ((e && e.message) || e) + '). Tento de novo sozinho.');
+  } finally {
+    syncing = false; renderSet();
+    if (syncAgain) { syncAgain = false; setTimeout(() => cloudSync(true), 500); }
+  }
+}
+
 /* ---------- áudio ---------- */
 let ctx = null, master = null, fader = null, masterAn = null;
 function audio() {
@@ -495,8 +597,15 @@ async function openSong(meta) {
     const m = meta.tracks[i];
     const ch = await getAudio(meta.id + ':' + i);
     if (!ch) { toast('Não encontrei o áudio dessa música no navegador.'); return; }
-    const buf = ctx.createBuffer(ch.length, ch[0].length, SR);
-    ch.forEach((c, k) => buf.copyToChannel(c, k));
+    let buf;
+    if (ch.mp3) { // veio da nuvem em MP3
+      if (i === 0) toast('Abrindo “' + meta.name + '”…');
+      try { buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ch.mp3.slice(0), res, rej); if (p && p.catch) p.catch(rej); }); }
+      catch (e) { toast('Não consegui abrir o áudio dessa música.'); return; }
+    } else {
+      buf = ctx.createBuffer(ch.length, ch[0].length, SR);
+      ch.forEach((c, k) => buf.copyToChannel(c, k));
+    }
     tracks.push(mkTrack(m, buf));
   }
   setCurrent(meta, tracks);
@@ -536,7 +645,7 @@ $('picFile').onchange = async e => {
   const m = songs.find(s => s.id === picFor); if (!f || !m) return;
   const url = await thumb(f); if (!url) return toast('Não consegui abrir essa imagem.');
   m.cover = url; if (cur && cur.meta.id === m.id) cur.meta.cover = url;
-  await putSong(m).catch(() => {}); renderSet(); toast('Foto atualizada.');
+  await putSong(m).catch(() => {}); cloudCover(m); renderSet(); toast('Foto atualizada.');
 };
 $('set').addEventListener('click', async e => {
   if (e.target.closest('#newCard')) return;
@@ -567,6 +676,7 @@ async function saveNewSong(name, list, separated, tags) {
   } catch (e) { stored = false; }
   if (stored) songs.push(meta); else toast('Sem espaço para guardar no navegador: a música fica aberta só até fechar a página.');
   setCurrent(meta, list.map(t => mkTrack(t, t.buf)));
+  if (stored) setTimeout(() => cloudSync(false), 1500);
 }
 
 
@@ -819,9 +929,9 @@ $('sepBtn').onclick = async () => {
     list.push({ name: 'Original', color: '#8e8e93', buf: origBuf, mute: true });
     hideProg();
     const pos = songs.findIndex(s => s.id === old.id);
-    await delSong(old).catch(() => {}); songs = songs.filter(s => s.id !== old.id);
+    await removeSong(old);
     await saveNewSong(old.name, list, true, { artist: old.artist, coverUrl: old.cover });
-    const nu = songs.pop(); nu.created = old.created; songs.splice(pos < 0 ? songs.length : pos, 0, nu); putSong(nu).catch(() => {}); renderSet();
+    const nu = cur.meta; songs = songs.filter(s => s !== nu); nu.created = old.created; songs.splice(pos < 0 ? songs.length : pos, 0, nu); putSong(nu).catch(() => {}); renderSet();
     toast('Pronto! “' + old.name + '” separada em 5 faixas.');
   } catch (err) {
     hideProg();
@@ -833,14 +943,14 @@ $('sepBtn').onclick = async () => {
 let toDelete = null;
 function askDelete(m) {
   toDelete = m;
-  $('cfmP').textContent = '“' + m.name + '” e todas as faixas dela serão apagadas deste aparelho. Não dá para desfazer.';
+  $('cfmP').textContent = '“' + m.name + '” e todas as faixas dela serão apagadas ' + (cloudOn() ? 'deste aparelho e de todos os outros (tablet, celular, notebook)' : 'deste aparelho') + '. Não dá para desfazer.';
   $('cfm').classList.remove('hidden'); $('cfmNo').focus();
 }
 $('cfmNo').onclick = () => { toDelete = null; $('cfm').classList.add('hidden'); };
 $('cfmYes').onclick = async () => {
   const m = toDelete; toDelete = null; $('cfm').classList.add('hidden'); if (!m) return;
   if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; buildMixer(); ui(); drawWave(); }
-  await delSong(m).catch(() => {}); songs = songs.filter(s => s.id !== m.id); renderSet(); toast('“' + m.name + '” apagada.');
+  await removeSong(m); renderSet(); toast('“' + m.name + '” apagada' + (cloudOn() ? ' deste e dos outros aparelhos.' : '.'));
 };
 $('delBtn').onclick = () => { if (cur) { const m = songs.find(s => s.id === cur.meta.id) || cur.meta; askDelete(m); } };
 /* ---------- entradas ---------- */
@@ -919,6 +1029,12 @@ requestAnimationFrame(frame);
   }
   songs = (await allSongs()).sort((a, b) => a.created - b.created);
   renderSet();
+  if (cloudOn()) {
+    cloudSync(false);
+    setInterval(() => cloudSync(true), 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(true); });
+    addEventListener('online', () => cloudSync(true));
+  }
   if (!navigator.gpu) $('eng').textContent = 'Este navegador não tem WebGPU: a separação vai pelo processador, mais lenta (Chrome ou Edge no computador são os mais rápidos)';
 })();
 }
