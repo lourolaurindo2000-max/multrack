@@ -51,7 +51,6 @@ svg{display:block}
 #play.on{border-color:#1f5f30;box-shadow:0 0 18px #30d15855,inset 0 0 12px #30d15826}
 #play.on svg{filter:drop-shadow(0 0 6px var(--acc))}
 #sepBtn{flex:0 0 92px;color:#03150a;background:var(--acc);border:0;font-size:12px;box-shadow:0 0 16px #30d15866}#sepBtn:disabled{background:#1c1c1e;color:#6e6e73;box-shadow:none}
-#delBtn{color:#ff6b61}#delBtn:hover:not(:disabled){box-shadow:0 0 14px #ff453a66;border-color:#ff453a}
 #edit.on{color:var(--yel);border-color:#6b5a10;box-shadow:0 0 12px #ffd60a44}
 #fade.on{color:var(--acc);box-shadow:0 0 14px #30d15855}
 </style>
@@ -62,8 +61,6 @@ svg{display:block}
   <button class="tb big" id="play" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
   <button class="tb" id="fade" aria-label="Fade out e parar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5c4 0 7 4 9 8s5 6 9 6H3z"/></svg></button>
   <button class="tb sm sep" id="sepBtn" aria-label="Separar as faixas da música aberta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:22px;height:22px;margin:0 auto 2px"><path d="M4 6h16M4 10h10M4 14h13M4 18h7"/></svg>SEPARAR</button>
-  <button class="tb sm" id="delBtn" aria-label="Apagar a música aberta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:22px;height:22px;margin:0 auto 2px"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>APAGAR</button>
-  <button class="tb sm hidden" id="instBtn" aria-label="Instalar o app neste aparelho" style="color:var(--acc)">INSTALAR</button>
   <button class="tb sm" id="edit" aria-label="Editar repertório">EDITAR</button>
   <button class="tb sm" id="addBtn" aria-label="Adicionar música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:26px;height:26px"><path d="M3 6h12M3 11h12M3 16h7M17 13v8M13 17h8"/></svg></button>
   <input type="file" id="picFile" accept="image/*" class="hidden">
@@ -82,8 +79,8 @@ svg{display:block}
 .arr{position:absolute;top:-7px;right:-6px;width:26px;height:26px;border-radius:50%;background:#e9e9ea;color:#000;display:grid;place-items:center;border:2px solid var(--bg)}
 .arr svg{width:14px;height:14px}
 .arr.off{background:#3a3a3c;color:#8a8a8f}
-.del{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;display:none;place-items:center;font-size:18px;font-weight:700;box-shadow:0 0 12px #ff453a99}
-.editing .del{display:grid}
+.del{position:absolute;top:-7px;left:-6px;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:800;line-height:1;border:2px solid var(--bg);box-shadow:0 0 10px #ff453a88;z-index:2}
+.del::after{content:"";position:absolute;inset:-8px}
 .ar{display:block;font-size:12px;color:var(--mute);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pic{display:none;position:absolute;left:50%;top:calc(33% - 16px);transform:translateX(-50%);background:#000c;border:1px solid #fff6;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap}
 .editing .pic{display:block}
@@ -130,6 +127,7 @@ svg{display:block}
 .sbtns{display:flex;gap:5px;align-self:stretch;justify-content:flex-end;padding:0 6px;margin-bottom:6px}
 .sbtns button{width:26px;height:26px;min-height:0;border-radius:50%;font-size:11px;font-weight:700;padding:0;background:#232325;border:1px solid #2e2e31;color:#bdbdc2;position:relative}
 .sbtns button::after{content:"";position:absolute;inset:-9px}
+.sbtns .tdel{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;font-weight:800;line-height:1;margin-right:auto;box-shadow:0 0 10px #ff453a77}
 .sbtns .s.on{background:var(--yel);color:#1a1500;border-color:var(--yel);box-shadow:0 0 12px var(--yel)}
 .sbtns .m.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 0 12px var(--red)}
 .fz{flex:1 1 auto;display:flex;gap:4px;align-items:stretch;width:100%;justify-content:center;min-height:140px}
@@ -149,6 +147,8 @@ svg{display:block}
 .strip.off .th::after{opacity:.35}.strip.off .tn{color:#6e6e73}
 .dl{margin-top:6px;height:24px;min-height:0;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;color:#bdbdc2;background:#1c1c1e;border:1px solid #2e2e31}
 .dl svg{width:13px;height:13px}.dl:hover{color:var(--acc);border-color:var(--acc)}.dl:disabled{opacity:.5}
+.mixEmpty{position:relative;flex:1;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:15px;line-height:1.5;padding:20px;border:2px dashed #262628;border-radius:12px;margin:14px;cursor:pointer}
+.mixEmpty b{color:var(--ink);font-size:17px}
 .side{flex:0 0 auto;display:flex;border-left:1px solid #222}
 .tools{width:76px;display:flex;flex-direction:column;gap:10px;align-items:center;padding:14px 0;border-right:1px solid #1e1e20}
 .tools button{width:52px;height:48px;min-height:0;display:grid;place-items:center;padding:0;font-size:10px;font-weight:700;line-height:1.15;color:#bdbdc2}
@@ -563,7 +563,7 @@ function ended() {
 function ui() {
   $('play').classList.toggle('on', playing);
   $('playIcon').setAttribute('d', playing ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M7 4l13 8-13 8z');
-  ['rew', 'play', 'fade', 'delBtn'].forEach(i => $(i).disabled = !cur);
+  ['rew', 'play', 'fade'].forEach(i => $(i).disabled = !cur);
   $('sepBtn').disabled = !cur || !!(cur.meta.separated);
   $('sepBtn').title = !cur ? 'Coloque uma música primeiro' : cur.meta.separated ? 'Esta música já está separada' : 'Separar esta música em 5 faixas';
   $('wempty').classList.toggle('hidden', !!cur);
@@ -621,7 +621,7 @@ const fd = (id, v, label, i) => `<div class="fd${v !== 100 ? ' dirty' : ''}" id=
 function setFd(el, v) { if (!el) return; el.setAttribute('aria-valuenow', Math.round(v)); el.classList.toggle('dirty', v !== 100); el.firstElementChild.style.cssText = thumbPos(v); }
 function strip(t, i) {
   return `<div class="strip" id="st${i}">
-      <div class="sbtns"><button class="m${t.mute ? ' on' : ''}" data-i="${i}" aria-label="Mudo ${esc(t.name)}">M</button><button class="s${t.solo ? ' on' : ''}" data-i="${i}" aria-label="Solo ${esc(t.name)}">S</button></div>
+      <div class="sbtns">${cur && cur.tracks.length > 1 ? `<button class="tdel" data-tdel="${i}" aria-label="Apagar a faixa ${esc(t.name)}">×</button>` : ''}<button class="m${t.mute ? ' on' : ''}" data-i="${i}" aria-label="Mudo ${esc(t.name)}">M</button><button class="s${t.solo ? ' on' : ''}" data-i="${i}" aria-label="Solo ${esc(t.name)}">S</button></div>
       <div class="fz">${fd('f' + i, t.vol, t.name, i)}<div class="meter"><b id="mt${i}"></b></div></div>
       <div class="db" id="d${i}">${dbText(t.vol)}</div>
       <div class="tn${cur ? ' ren' : ''}"${cur ? ` data-ren="${i}" role="button" title="Tocar para renomear" aria-label="Renomear a faixa ${esc(t.name)}"` : ''}><i style="background:${t.color};color:${t.color}"></i>${esc(t.name)}${cur ? ' <u>✎</u>' : ''}</div>
@@ -629,6 +629,11 @@ function strip(t, i) {
     </div>`;
 }
 function buildMixer() {
+  document.querySelector('.mix .side').classList.toggle('hidden', !cur);
+  if (!cur) { // sem áudio no sistema: sem faders
+    $('strips').innerHTML = `<div class="mixEmpty"><div><b>Nenhuma música aberta</b><br>Escolha uma música do repertório ou toque aqui para adicionar um MP3 ou WAV</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Adicionar música"></div>`;
+    $('mstrip').innerHTML = ''; applyMix(); return;
+  }
   $('strips').innerHTML = list().map(strip).join('');
   $('mstrip').innerHTML = `<div class="strip master">
       <div class="sbtns" style="visibility:hidden"><button tabindex="-1">S</button></div>
@@ -673,6 +678,7 @@ mixEl.addEventListener('keydown', e => {
 mixEl.addEventListener('wheel', e => { const el = e.target.closest('.fd'); if (!el) return; e.preventDefault(); setVol(el, +el.getAttribute('aria-valuenow') - Math.sign(e.deltaY) * 2); }, { passive: false });
 $('strips').addEventListener('click', e => {
   const rn = e.target.closest('[data-ren]'); if (rn) return renameTrack(+rn.dataset.ren);
+  const td = e.target.closest('[data-tdel]'); if (td) return askDeleteTrack(+td.dataset.tdel);
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.dl != null) return downloadTrack(+b.dataset.dl, b);
   const t = list()[b.dataset.i]; if (!t) return;
@@ -744,7 +750,7 @@ function renderSet() {
     + (songs.length < MAX ? `<label class="newc" id="newCard" style="display:grid;place-items:center;text-align:center;position:relative;cursor:pointer">+ Música<br>${songs.length} de ${MAX}<input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Adicionar música"></label>` : `<button class="newc" disabled>Repertório cheio<br>${MAX} de ${MAX}</button>`);
   $('set').classList.toggle('editing', editing);
 }
-$('edit').onclick = () => { editing = !editing; $('edit').classList.toggle('on', editing); renderSet(); if (editing) toast('Toque na capa para trocar a foto do cantor ou banda, ou no × vermelho para remover.'); };
+$('edit').onclick = () => { editing = !editing; $('edit').classList.toggle('on', editing); renderSet(); if (editing) toast('Toque na capa para trocar a foto do cantor ou banda.'); };
 let picFor = null;
 $('picFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
@@ -1048,17 +1054,44 @@ $('sepBtn').onclick = async () => {
 /* ---------- apagar música ---------- */
 let toDelete = null;
 function askDelete(m) {
-  toDelete = m;
+  toDelete = m; toDelTrack = -1; $('cfm').querySelector('h2').textContent = 'Apagar música?';
   $('cfmP').textContent = '“' + m.name + '” e todas as faixas dela serão apagadas ' + (cloudOn() ? 'deste aparelho e de todos os outros (tablet, celular, notebook)' : 'deste aparelho') + '. Não dá para desfazer.';
   $('cfm').classList.remove('hidden'); $('cfmNo').focus();
 }
-$('cfmNo').onclick = () => { toDelete = null; $('cfm').classList.add('hidden'); };
+let toDelTrack = -1;
+function askDeleteTrack(i) {
+  if (!cur || !cur.tracks[i] || cur.tracks.length < 2) return;
+  toDelete = null; toDelTrack = i;
+  $('cfm').querySelector('h2').textContent = 'Apagar faixa?';
+  $('cfmP').textContent = 'A faixa “' + cur.tracks[i].name + '” será tirada de “' + cur.meta.name + '”' + (cloudOn() ? ' em todos os aparelhos' : '') + '. As outras faixas continuam. Não dá para desfazer.';
+  $('cfm').classList.remove('hidden'); $('cfmNo').focus();
+}
+async function deleteTrack(i) {
+  const c = cur; if (!c || !c.tracks[i] || c.tracks.length < 2) return;
+  const was = playing, pos = position(); if (playing) pause();
+  const m = c.meta, nOld = m.tracks.length, name = c.tracks[i].name;
+  try { // renumera o áudio guardado: as faixas seguintes sobem uma posição
+    for (let k = i + 1; k < nOld; k++) { const a = await getAudio(m.id + ':' + k); await putAudio(m.id + ':' + (k - 1), a); }
+    await tx('audio', 'readwrite', st => st.delete(m.id + ':' + (nOld - 1)));
+  } catch (e) { return toast('Não consegui apagar a faixa (' + ((e && e.message) || e) + ').'); }
+  try { c.tracks[i].an.disconnect(); } catch (e) {}
+  c.tracks.splice(i, 1); m.tracks.splice(i, 1);
+  // a nuvem recebe a música de novo, já sem a faixa
+  if (cloudOn() && m.cloud) { setPendDel(pendDel().filter(d => d.id !== m.id).concat([{ id: m.id, n: nOld }])); m.cloud = false; }
+  await putSong(m).catch(() => {});
+  c.dur = Math.max(...c.tracks.map(t => t.buf.duration)); peaks = null;
+  buildMixer(); ui(); drawWave(); offset = Math.min(pos, c.dur);
+  if (was) play();
+  toast('Faixa “' + name + '” apagada.');
+  if (cloudOn()) setTimeout(() => cloudSync(false), 800);
+}
+$('cfmNo').onclick = () => { toDelete = null; toDelTrack = -1; $('cfm').classList.add('hidden'); $('cfm').querySelector('h2').textContent = 'Apagar música?'; };
 $('cfmYes').onclick = async () => {
+  if (toDelTrack >= 0) { const i = toDelTrack; toDelTrack = -1; $('cfm').classList.add('hidden'); $('cfm').querySelector('h2').textContent = 'Apagar música?'; return deleteTrack(i); }
   const m = toDelete; toDelete = null; $('cfm').classList.add('hidden'); if (!m) return;
   if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; buildMixer(); ui(); drawWave(); }
   await removeSong(m); renderSet(); toast('“' + m.name + '” apagada' + (cloudOn() ? ' deste e dos outros aparelhos.' : '.'));
 };
-$('delBtn').onclick = () => { if (cur) { const m = songs.find(s => s.id === cur.meta.id) || cur.meta; askDelete(m); } };
 /* ---------- entradas ---------- */
 $('addBtn').onclick = () => $('file').click();
 $('fileWarnOk').onclick = () => $('fileWarn').classList.add('hidden');
@@ -1461,15 +1494,6 @@ $('clkTap').onclick = () => {
 /* ---------- app instalável (celular e tablet) e tela fixa ---------- */
 const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEv = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('instBtn').classList.remove('hidden'); });
-addEventListener('appinstalled', () => { installEv = null; $('instBtn').classList.add('hidden'); toast('Multitrack instalado! Abra pelo ícone na tela inicial.'); });
-if (isIOS && !standalone()) $('instBtn').classList.remove('hidden');
-$('instBtn').onclick = async () => {
-  if (installEv) { installEv.prompt(); const r = await installEv.userChoice.catch(() => null); if (r && r.outcome === 'accepted') $('instBtn').classList.add('hidden'); installEv = null; return; }
-  if (isIOS) toast('No iPhone/iPad: toque em Compartilhar (quadrado com seta) e depois em “Adicionar à Tela de Início”.', true);
-  else toast('Abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.', true);
-};
 // sem zoom de pinça (iPhone/iPad ignoram o user-scalable)
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 // a tela não apaga enquanto o Multitrack está aberto
