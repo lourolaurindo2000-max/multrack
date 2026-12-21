@@ -144,7 +144,7 @@ svg{display:block}
 .meter b{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,var(--acc) 0,var(--acc) 70%,var(--yel) 86%,var(--red) 100%);box-shadow:0 0 6px #30d15899}
 .db{font-size:11px;color:#6e6e73;font-variant-numeric:tabular-nums;margin-top:6px;height:14px}
 .tn{font-size:13px;color:#d6d6d8;margin-top:4px;max-width:100%;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
-.tn.ren{cursor:pointer;border-radius:6px}.tn.ren:hover{background:#1c1c1e}.tn.ren u{text-decoration:none;color:#6e6e73;font-size:12px}
+.tn.ren{cursor:pointer;border-radius:6px;border:1px solid #2a2a2d;background:#141416;padding:3px 8px;font-weight:600;font-size:14px}.tn.ren:hover{background:#1c1c1e}.tn.ren u{text-decoration:none;color:#6e6e73;font-size:12px}
 .tn i{width:6px;height:6px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
 .strip.off .th::after{opacity:.35}.strip.off .tn{color:#6e6e73}
 .dl{margin-top:6px;height:24px;min-height:0;padding:0 8px;border-radius:12px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;color:#bdbdc2;background:#1c1c1e;border:1px solid #2e2e31}
@@ -187,6 +187,9 @@ svg{display:block}
 .ov{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:20;padding:16px}
 .box{background:#18181a;border:1px solid #2a2a2c;border-radius:14px;padding:22px;width:min(520px,100%)}
 .box h2{margin:0 0 6px;font-size:22px}
+.insg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:46vh;overflow:auto}
+.insg button{min-height:48px;padding:6px 8px;border-radius:10px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.insg button.on{border-color:var(--acc);color:var(--acc);box-shadow:0 0 12px #30d15855}
 .box p{margin:0 0 14px;color:var(--mute)}
 .box label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .box input[type=text]{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #2a2a2c;background:#0b0b0c;color:var(--ink);margin-bottom:14px;user-select:text}
@@ -250,6 +253,16 @@ svg{display:block}
     <div class="bar"><b id="progB"></b></div>
     <div class="pt"><span id="progL"></span><span id="progR"></span></div>
     <div class="acts" style="margin-top:16px"><button id="progCancel">Cancelar</button></div>
+  </div>
+</div>
+<div class="ov hidden" id="renDlg">
+  <div class="box" style="width:min(640px,100%)">
+    <h2>Nome do instrumento</h2>
+    <p id="renP"></p>
+    <div class="insg" id="renList"></div>
+    <label for="renTxt" style="margin-top:14px">Ou digite outro nome</label>
+    <input type="text" id="renTxt" maxlength="24" autocomplete="off">
+    <div class="acts"><button id="renNo">Cancelar</button><button id="renOk" style="background:var(--acc);color:#03150a;border:0;font-weight:700">Salvar</button></div>
   </div>
 </div>
 <div class="ov hidden" id="cfm">
@@ -1044,7 +1057,7 @@ addEventListener('drop', e => {
 $('play').onclick = toggle;
 $('rew').onclick = () => seek(0);
 addEventListener('keydown', e => {
-  if (e.target.matches('input[type=text]') || !$('dlg').classList.contains('hidden') || !$('cfm').classList.contains('hidden') || e.target.closest('.fd')) return;
+  if (e.target.matches('input[type=text]') || !$('dlg').classList.contains('hidden') || !$('cfm').classList.contains('hidden') || !$('renDlg').classList.contains('hidden') || e.target.closest('.fd')) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
   else if (e.key === 'Home') seek(0);
   else if (e.key === 'ArrowLeft') cur && seek(position() - 5);
@@ -1060,18 +1073,30 @@ $('wave').addEventListener('pointerdown', e => {
 $('wave').addEventListener('pointerup', () => { scrub = false; });
 
 /* ---------- renomear uma faixa (ex.: "Outros" vira "Teclado") ---------- */
+const INSTR = ['🎤 Voz', '🎤 Voz principal', '🎶 Backing vocal', '👥 Coral', '🥁 Bateria', '🪘 Percussão', '🎸 Baixo', '🎸 Guitarra', '🎸 Violão', '🎹 Teclado', '🎹 Piano', '🎹 Synth', '🎻 Cordas', '🎺 Sopros', '🎷 Sax', '🪗 Sanfona', '⏱ Click', '🗣 Guia', '🎚 Outros', '🎧 Original'];
+let renIdx = -1;
 function renameTrack(i) {
   if (!cur || !cur.tracks[i]) return;
+  renIdx = i; const t = cur.tracks[i];
+  $('renP').textContent = 'Fader ' + (i + 1) + (t.orig && t.orig !== t.name ? ' (original: ' + t.orig + ')' : '') + ' — escolha o instrumento:';
+  $('renList').innerHTML = INSTR.map(x => { const nm = x.replace(/^\S+\s/, ''); return `<button data-nm="${esc(nm)}" class="${nm === t.name ? 'on' : ''}">${esc(x)}</button>`; }).join('');
+  $('renTxt').value = t.name; $('renDlg').classList.remove('hidden');
+}
+function applyRename(nm) {
+  const i = renIdx; renIdx = -1; $('renDlg').classList.add('hidden');
+  if (!cur || !cur.tracks[i]) return;
   const t = cur.tracks[i], m = cur.meta.tracks[i];
-  const v = prompt('Novo nome para a faixa “' + t.name + '”\n(ex.: Teclado, Violão, Guitarra, Voz, Coral)', t.name);
-  if (v == null) return;
-  const nm = v.trim().slice(0, 24); if (!nm || nm === t.name) return;
+  nm = (nm || '').trim().slice(0, 24); if (!nm || nm === t.name) return;
   if (!m.orig) m.orig = t.orig || t.name; t.orig = m.orig;
   t.name = nm; m.name = nm;
   buildMixer(); putSong(cur.meta).catch(() => {});
   if (cloudOn() && cur.meta.cloud) sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(cur.meta.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(cur.meta).tracks }) }).catch(() => {});
-  toast('Faixa renomeada para “' + nm + '”.');
+  toast('Fader ' + (i + 1) + ' agora é “' + nm + '”.');
 }
+$('renList').addEventListener('click', e => { const b = e.target.closest('[data-nm]'); if (b) applyRename(b.dataset.nm); });
+$('renOk').onclick = () => applyRename($('renTxt').value);
+$('renNo').onclick = () => { renIdx = -1; $('renDlg').classList.add('hidden'); };
+$('renTxt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyRename($('renTxt').value); } });
 
 /* ---------- baixar uma faixa separada (ex.: só a voz) ---------- */
 async function downloadTrack(i, btn) {
