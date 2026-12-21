@@ -100,12 +100,20 @@ svg{display:block}
 .loopb{position:absolute;top:8px;right:10px;width:36px;height:24px;min-height:0;border-radius:6px;display:grid;place-items:center;background:#0f1110;border:1px solid #333;color:#9a9a9f}
 .loopb.on{color:var(--acc);border-color:var(--acc);box-shadow:0 0 10px #30d15866}
 .loopb svg{width:18px;height:18px}
+.wsel{position:absolute;top:0;bottom:0;background:#ffffff2e;border:solid #fff;border-width:0 1px;pointer-events:none}
+.cmenu{position:fixed;z-index:40;width:264px;background:#1c1c1e;border:1px solid #3a3a3c;border-radius:12px;padding:12px;box-shadow:0 12px 40px #000c}
+.cmenu b{display:block;font-size:14px}.cmenu small{display:block;color:var(--mute);font-size:12px;margin:2px 0 10px}
+.cmenu .sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.cmenu .sw button{min-height:0;height:40px;border-radius:8px;border:2px solid transparent;padding:0}.cmenu .sw button:hover{border-color:#fff}
+.cmenu .op{display:block;width:100%;text-align:left;padding:0 12px;margin-top:6px;font-size:14px}.cmenu .op:disabled{opacity:.4}
+.cmenu .op.on{color:var(--acc);border-color:var(--acc)}
 </style>
 <section class="wave" id="wave">
   <canvas id="wc"></canvas>
   <div class="wtag hidden" id="wtag"><span>I</span></div>
   <div class="wempty" id="wempty"><div><b>Solte um MP3 ou WAV aqui</b><br>ou toque aqui para escolher a música</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Escolher ou soltar música"></div>
   <button class="loopb" id="loop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
+  <div class="wsel hidden" id="wsel"></div>
   <div class="ph" id="ph"></div>
 </section>
 
@@ -281,6 +289,13 @@ svg{display:block}
     <div class="acts" style="margin-top:16px"><button id="progCancel">Cancelar</button></div>
   </div>
 </div>
+<div class="cmenu hidden" id="cmenu" role="dialog" aria-label="Cores do áudio">
+  <b>Colorir o áudio</b><small id="cmT"></small>
+  <div class="sw" id="cmSw"></div>
+  <button class="op" id="cmDel">Tirar a cor deste trecho</button>
+  <button class="op" id="cmClr">Tirar todas as cores</button>
+  <button class="op" id="cmFreq">Cores pela frequência</button>
+</div>
 <div class="ov hidden" id="renDlg">
   <div class="box" style="width:min(640px,100%)">
     <h2>Nome do instrumento</h2>
@@ -405,7 +420,10 @@ async function pmap(n, lim, fn) {
   await Promise.all(Array.from({ length: Math.min(lim, n) }, run));
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
-  tracks: m.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute })) });
+  // as cores da onda viajam junto da primeira faixa, sem precisar de coluna nova no banco
+  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {})) });
+const rowColors = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].colors; return c && Array.isArray(c.s) ? c : null; };
+const cloudTracks = m => sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(m).tracks }) });
 async function cloudUpload(m) {
   const n = m.tracks.length; let done = 0;
   toast('☁ Enviando “' + m.name + '” para a nuvem… 0 de ' + n + ' faixas');
@@ -424,6 +442,7 @@ async function cloudUpload(m) {
 async function cloudDownload(r) {
   const meta = { id: r.id, name: r.name, separated: !!r.separated, artist: r.artist || '', cover: r.cover || null, created: Number(r.created) || Date.now(), dur: r.dur, master: 100, cloud: true,
     tracks: r.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
+  if (rowColors(r)) meta.colors = rowColors(r);
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -473,6 +492,11 @@ async function cloudSync(quiet) {
       if (m && m.cloud && r.tracks && r.tracks.length === m.tracks.length && r.tracks.some((x, i) => x.name !== m.tracks[i].name)) {
         r.tracks.forEach((x, i) => { m.tracks[i].name = x.name; m.tracks[i].orig = x.orig || m.tracks[i].orig || ''; if (cur && cur.meta === m && cur.tracks[i]) { cur.tracks[i].name = x.name; cur.tracks[i].orig = m.tracks[i].orig; } });
         await putSong(m).catch(() => {}); if (cur && cur.meta === m) buildMixer();
+      }
+      if (m && m.cloud) { // cores da onda: vale a pintura mais recente
+        const rc = rowColors(r), ra = rc ? rc.at : 0, la = m.colors ? m.colors.at : 0;
+        if (ra > la) { m.colors = rc; await putSong(m).catch(() => {}); if (cur && cur.meta === m) drawWave(); }
+        else if (la > ra) await cloudTracks(m).catch(() => {});
       }
     }
     renderSet();
@@ -597,6 +621,26 @@ function computePeaks(w) {
   if (mx > 0) for (let x = 0; x < w; x++) out[x] /= mx;
   return out;
 }
+// cor de cada coluna pela frequência: grave = vermelho, médio = verde, agudo = violeta
+let freqC = null, freqFor = null;
+function computeFreq(w) {
+  const src = cur.tracks.filter(t => roleOf(t) !== 'Original'), use = src.length ? src : cur.tracks;
+  const N = 1024, re = new Float32Array(N), im = new Float32Array(N), cen = new Float32Array(w).fill(-1);
+  const len = Math.max(...use.map(t => t.buf.length)), chs = use.map(t => t.buf.getChannelData(0));
+  for (let x = 0; x < w; x++) {
+    const o = Math.max(0, Math.floor((x + .5) * len / w) - N / 2);
+    for (let i = 0; i < N; i++) { let v = 0; for (const d of chs) v += d[o + i] || 0; re[i] = v * (.5 - .5 * Math.cos(2 * Math.PI * i / N)); im[i] = 0; }
+    fft(re, im);
+    let e = 0, s = 0;
+    for (let k = 1; k < N / 2; k++) { const m = Math.hypot(re[k], im[k]); e += m; s += m * Math.log2(k); }
+    if (e > .5) cen[x] = s / e;
+  }
+  // estica entre o som mais grave e o mais agudo da própria música
+  const ord = Array.from(cen).filter(v => v >= 0).sort((a, b) => a - b);
+  if (!ord.length) return new Array(w).fill(null);
+  const lo = ord[Math.floor(ord.length * .04)], hi = Math.max(lo + .5, ord[Math.floor((ord.length - 1) * .96)]);
+  return Array.from(cen, v => v < 0 ? null : `hsl(${Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 280)} 90% 62%)`);
+}
 function drawWave() {
   const c = $('wc'), dpr = window.devicePixelRatio || 1, w = Math.max(50, Math.floor(c.clientWidth * dpr)), h = Math.max(20, Math.floor(c.clientHeight * dpr));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; peaks = null; }
@@ -606,11 +650,20 @@ function drawWave() {
   if (!cur) return;
   if (!peaks || peaks.length !== w) peaks = computePeaks(w);
   const p = cur.dur ? position() / cur.dur : 0, px = Math.floor(p * w), mid = h / 2;
+  if (prefs.freqCol && freqFor !== peaks) { freqC = computeFreq(w); freqFor = peaks; }
+  const paint = new Array(w).fill(null);
+  for (const q of (cur.meta.colors ? cur.meta.colors.s : [])) {
+    const a = Math.max(0, Math.round(q.a / cur.dur * w)), b = Math.min(w, Math.round(q.b / cur.dur * w));
+    if (b <= a) continue;
+    paint.fill(q.c, a, b); g.globalAlpha = .16; g.fillStyle = q.c; g.fillRect(a, 0, b - a, h);
+  }
   for (let x = 0; x < w; x++) {
-    const a = Math.max(dpr * .6, peaks[x] * mid * .82);
-    g.fillStyle = x < px ? '#9fa3a0' : '#d9dcd9';
+    const a = Math.max(dpr * .6, peaks[x] * mid * .82), col = paint[x] || (prefs.freqCol && freqC[x]);
+    g.globalAlpha = col && x < px ? .55 : 1; // o que já tocou fica mais apagado
+    g.fillStyle = col || (x < px ? '#9fa3a0' : '#d9dcd9');
     g.fillRect(x, mid - a, 1, a * 2);
   }
+  g.globalAlpha = 1;
   g.fillStyle = '#30d158'; g.fillRect(0, h - 3 * dpr, px, 2 * dpr);
 }
 new ResizeObserver(() => { peaks = null; drawWave(); }).observe($('wave'));
@@ -728,6 +781,7 @@ function mkTrack(m, buf) {
   return t;
 }
 function setCurrent(meta, tracks) {
+  closeColors();
   if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} });
   cur = { meta, tracks, dur: Math.max(...tracks.map(t => t.buf.duration)) };
   chordsFor(cur); clickTaps = []; beatFor(cur);
@@ -1130,9 +1184,82 @@ const seekAt = e => { const r = $('wave').getBoundingClientRect(); seek((e.clien
 $('wave').addEventListener('pointerdown', e => {
   if (e.target.closest('button') || isFin(e.target)) return;
   if (!cur) return;
-  scrub = true; $('wave').setPointerCapture(e.pointerId); seekAt(e);
+  $('wave').setPointerCapture(e.pointerId);
+  if (e.button === 2) { rsel = { x0: e.clientX, x1: e.clientX }; return; }
+  if (e.button !== 0) return;
+  if (e.pointerType === 'touch') { // no toque: segurar abre as cores, toque rápido pula para o ponto
+    clearTimeout(hold && hold.t);
+    const h = hold = { x: e.clientX, y: e.clientY, open: false };
+    h.t = setTimeout(() => { if (hold !== h) return; h.open = true; openColors(h.x, h.x, h.y); }, 550);
+    return;
+  }
+  scrub = true; seekAt(e);
 });
-$('wave').addEventListener('pointerup', () => { scrub = false; });
+$('wave').addEventListener('pointermove', e => {
+  if (hold && !hold.open && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) clearTimeout(hold.t);
+  if (rsel) { rsel.x1 = e.clientX; if (Math.abs(rsel.x1 - rsel.x0) > 6) showSel(timeAt(rsel.x0), timeAt(rsel.x1)); }
+});
+$('wave').addEventListener('pointerup', e => {
+  scrub = false;
+  if (rsel && e.button === 2) { const s = rsel; rsel = null; if (cur) openColors(s.x0, e.clientX, e.clientY); }
+  if (hold) { const h = hold; hold = null; clearTimeout(h.t); if (!h.open && cur) seekAt(e); }
+});
+$('wave').addEventListener('pointercancel', () => { scrub = false; rsel = null; if (hold) { clearTimeout(hold.t); hold = null; } if ($('cmenu').classList.contains('hidden')) $('wsel').classList.add('hidden'); });
+$('wave').addEventListener('contextmenu', e => { if (cur) e.preventDefault(); });
+
+/* ---------- cores do áudio (botão direito na onda; no tablet, segurar o dedo) ---------- */
+let rsel = null, hold = null, cm = null;
+const COLORS = [['Vermelho', '#ff453a'], ['Laranja', '#ff9f0a'], ['Amarelo', '#ffd60a'], ['Verde', '#30d158'], ['Turquesa', '#40e0d0'], ['Azul-claro', '#5ac8fa'], ['Azul', '#0a84ff'], ['Roxo', '#bf5af2'], ['Rosa', '#ff6482'], ['Marrom', '#b98a5e']];
+$('cmSw').innerHTML = COLORS.map(([n, c]) => `<button data-c="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('');
+const timeAt = x => { const r = $('wave').getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)) * cur.dur; };
+const segs = () => cur && cur.meta.colors ? cur.meta.colors.s : [];
+function showSel(a, b) { const s = $('wsel').style; s.left = Math.min(a, b) / cur.dur * 100 + '%'; s.width = Math.abs(b - a) / cur.dur * 100 + '%'; $('wsel').classList.remove('hidden'); }
+function openColors(x0, x1, y) {
+  let a = timeAt(Math.min(x0, x1)), b = timeAt(Math.max(x0, x1));
+  const range = Math.abs(x1 - x0) > 6;
+  if (!range) { // só um clique: deste momento até a próxima cor (ou o fim da música)
+    const near = 8 / $('wave').clientWidth * cur.dur, st = segs().find(q => Math.abs(q.a - a) < near);
+    if (st) a = st.a; // clicou no começo de um trecho: troca a cor dele inteiro
+    const inS = segs().find(q => a >= q.a && a < q.b);
+    b = inS ? inS.b : Math.min(cur.dur, ...segs().filter(q => q.a > a).map(q => q.a));
+  }
+  cm = { song: cur, a, b, range }; showSel(a, b);
+  $('cmT').textContent = `De ${fmt(a)} até ${fmt(b)}`;
+  $('cmDel').disabled = !segs().some(q => q.a < b && q.b > a); $('cmClr').disabled = !segs().length;
+  $('cmFreq').classList.toggle('on', !!prefs.freqCol); $('cmFreq').textContent = 'Cores pela frequência: ' + (prefs.freqCol ? 'ligadas' : 'desligadas');
+  const m = $('cmenu'); m.classList.remove('hidden');
+  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, x1)) + 'px';
+  m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, y + 8)) + 'px';
+}
+function closeColors() { cm = null; $('cmenu').classList.add('hidden'); $('wsel').classList.add('hidden'); }
+function setSegs(s) {
+  const m = cur.meta; m.colors = { at: Date.now(), s: s.sort((x, y) => x.a - y.a) };
+  drawWave(); putSong(m).catch(() => {});
+  if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
+}
+function paintRange(a, b, c) {
+  const out = [];
+  for (const q of segs()) { // recorta o que já estava pintado no intervalo
+    if (q.b <= a || q.a >= b) { out.push(q); continue; }
+    if (q.a < a) out.push({ a: q.a, b: a, c: q.c });
+    if (q.b > b) out.push({ a: b, b: q.b, c: q.c });
+  }
+  if (c && b > a) out.push({ a, b, c });
+  setSegs(out);
+}
+$('cmenu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !cm) return;
+  const { song, a, b: end, range } = cm; closeColors();
+  if (song !== cur) return; // a música mudou com o menu aberto
+  if (b.dataset.c) paintRange(a, end, b.dataset.c);
+  else if (b.id === 'cmDel') { const q = !range && segs().find(q => a >= q.a && a < q.b); q ? paintRange(q.a, q.b, null) : paintRange(a, end, null); }
+  else if (b.id === 'cmClr') setSegs([]);
+  else if (b.id === 'cmFreq') { prefs.freqCol = !prefs.freqCol; savePrefs(); drawWave(); }
+});
+$('cmenu').addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerdown', e => { if (cm && !e.target.closest('#cmenu')) { closeColors(); if (e.button === 0 && e.target.closest('#wave')) e.stopPropagation(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && cm) closeColors(); });
+addEventListener('resize', () => { if (cm) closeColors(); });
 
 /* ---------- renomear uma faixa (ex.: "Outros" vira "Teclado") ---------- */
 const INSTR = ['🎤 Voz', '🎤 Voz principal', '🎶 Backing vocal', '👥 Coral', '🥁 Bateria', '🪘 Percussão', '🎸 Baixo', '🎸 Guitarra', '🎸 Violão', '🎹 Teclado', '🎹 Piano', '🎹 Synth', '🎻 Cordas', '🎺 Sopros', '🎷 Sax', '🪗 Sanfona', '⏱ Click', '🗣 Guia', '🎚 Outros', '🎧 Original'];
