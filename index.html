@@ -305,27 +305,43 @@ async function sb(path, opt = {}) {
   if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 160); } catch (e) {} throw new Error('nuvem respondeu ' + r.status + (t ? ': ' + t : '')); }
   return r;
 }
-let mp3w = null, mp3n = 0; const mp3wait = {};
-function toMp3(ch) {
-  if (!mp3w) {
-    mp3w = new Worker('mp3-worker.js');
-    mp3w.onmessage = e => { const f = mp3wait[e.data.id]; delete mp3wait[e.data.id]; if (f) e.data.error ? f.rej(new Error(e.data.error)) : f.res(e.data.blob); };
-    mp3w.onerror = e => { Object.keys(mp3wait).forEach(k => { mp3wait[k].rej(new Error('conversor de MP3 falhou')); delete mp3wait[k]; }); mp3w = null; };
+// vários conversores de MP3 ao mesmo tempo (um por núcleo livre do processador)
+const ENC_N = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+let encPool = []; const encQ = [];
+function encWorker() {
+  const w = new Worker('mp3-worker.js'); w.job = null;
+  w.onmessage = e => { const j = w.job; w.job = null; if (j) e.data.error ? j.rej(new Error(e.data.error)) : j.res(e.data.blob); encNext(); };
+  w.onerror = () => { const j = w.job; w.job = null; encPool = encPool.filter(x => x !== w); try { w.terminate(); } catch (e) {} if (j) j.rej(new Error('conversor de MP3 falhou')); encNext(); };
+  return w;
+}
+function encNext() {
+  while (encQ.length) {
+    let w = encPool.find(x => !x.job);
+    if (!w && encPool.length < ENC_N) { w = encWorker(); encPool.push(w); }
+    if (!w) return;
+    const j = encQ.shift(); w.job = j;
+    w.postMessage({ id: 0, ch: j.ch, sr: SR, kbps: KBPS }, j.ch.map(c => c.buffer)); // entrega sem copiar
   }
-  const id = ++mp3n;
-  return new Promise((res, rej) => { mp3wait[id] = { res, rej }; mp3w.postMessage({ id, ch, sr: SR, kbps: KBPS }); });
+}
+const toMp3 = ch => new Promise((res, rej) => { encQ.push({ ch, res, rej }); encNext(); });
+// roda fn(0..n-1) com no máximo "lim" ao mesmo tempo
+async function pmap(n, lim, fn) {
+  let next = 0;
+  const run = async () => { while (next < n) { const k = next++; await fn(k); } };
+  await Promise.all(Array.from({ length: Math.min(lim, n) }, run));
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
   tracks: m.tracks.map(t => ({ name: t.name, color: t.color, mute: !!t.mute })) });
 async function cloudUpload(m) {
-  const n = m.tracks.length;
-  for (let i = 0; i < n; i++) {
-    toast('☁ Enviando “' + m.name + '” para a nuvem… faixa ' + (i + 1) + ' de ' + n);
+  const n = m.tracks.length; let done = 0;
+  toast('☁ Enviando “' + m.name + '” para a nuvem… 0 de ' + n + ' faixas');
+  await pmap(n, 3, async i => {
     const ch = await getAudio(m.id + ':' + i);
     if (!ch) throw new Error('faltou o áudio da faixa ' + (i + 1));
     const blob = ch.mp3 ? new Blob([ch.mp3], { type: 'audio/mpeg' }) : await toMp3(ch);
     await sb('/storage/v1/object/multitrack/' + m.id + '/' + i + '.mp3', { method: 'POST', headers: { 'content-type': 'audio/mpeg', 'x-upsert': 'true' }, body: blob });
-  }
+    toast('☁ Enviando “' + m.name + '” para a nuvem… ' + (++done) + ' de ' + n + ' faixas');
+  });
   // a ficha da música só entra depois de todas as faixas, para os outros aparelhos nunca baixarem pela metade
   await sb('/rest/v1/mt_songs', { method: 'POST', headers: { 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(cloudRow(m)) });
   m.cloud = true; await putSong(m).catch(() => {});
@@ -334,12 +350,13 @@ async function cloudUpload(m) {
 async function cloudDownload(r) {
   const meta = { id: r.id, name: r.name, separated: !!r.separated, artist: r.artist || '', cover: r.cover || null, created: Number(r.created) || Date.now(), dur: r.dur, master: 100, cloud: true,
     tracks: r.tracks.map(t => ({ name: t.name, color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
-  const n = meta.tracks.length;
-  for (let i = 0; i < n; i++) {
-    toast('☁ Recebendo “' + meta.name + '”… faixa ' + (i + 1) + ' de ' + n);
+  const n = meta.tracks.length; let done = 0;
+  toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
+  await pmap(n, 3, async i => {
     const res = await sb('/storage/v1/object/public/multitrack/' + r.id + '/' + i + '.mp3', { cache: 'no-store' });
     await putAudio(r.id + ':' + i, { mp3: await res.arrayBuffer() });
-  }
+    toast('☁ Recebendo “' + meta.name + '”… ' + (++done) + ' de ' + n + ' faixas');
+  });
   await putSong(meta);
   songs.push(meta); songs.sort((a, b) => a.created - b.created); renderSet();
   toast('☁ “' + meta.name + '” chegou da nuvem.');
@@ -592,22 +609,22 @@ $('fade').onclick = () => {
 async function openSong(meta) {
   if (playing) stopAll();
   audio();
-  const tracks = [];
-  for (let i = 0; i < meta.tracks.length; i++) {
-    const m = meta.tracks[i];
-    const ch = await getAudio(meta.id + ':' + i);
-    if (!ch) { toast('Não encontrei o áudio dessa música no navegador.'); return; }
-    let buf;
-    if (ch.mp3) { // veio da nuvem em MP3
-      if (i === 0) toast('Abrindo “' + meta.name + '”…');
-      try { buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ch.mp3.slice(0), res, rej); if (p && p.catch) p.catch(rej); }); }
-      catch (e) { toast('Não consegui abrir o áudio dessa música.'); return; }
-    } else {
-      buf = ctx.createBuffer(ch.length, ch[0].length, SR);
+  let bufs;
+  try {
+    bufs = await Promise.all(meta.tracks.map(async (m, i) => {
+      const ch = await getAudio(meta.id + ':' + i);
+      if (!ch) throw new Error('falta');
+      if (ch.mp3) { // veio da nuvem em MP3: as faixas abrem todas juntas
+        if (i === 0) toast('Abrindo “' + meta.name + '”…');
+        return await new Promise((res, rej) => { const p = ctx.decodeAudioData(ch.mp3.slice(0), res, rej); if (p && p.catch) p.catch(rej); });
+      }
+      const buf = ctx.createBuffer(ch.length, ch[0].length, SR);
       ch.forEach((c, k) => buf.copyToChannel(c, k));
-    }
-    tracks.push(mkTrack(m, buf));
-  }
+      return buf;
+    }));
+  } catch (e) { toast(e && e.message === 'falta' ? 'Não encontrei o áudio dessa música no navegador.' : 'Não consegui abrir o áudio dessa música.'); return; }
+  if (cur && cur.meta.id === meta.id) return; // tocou duas vezes no mesmo cartão
+  const tracks = meta.tracks.map((m, i) => mkTrack(m, bufs[i]));
   setCurrent(meta, tracks);
 }
 function mkTrack(m, buf) {
