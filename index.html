@@ -520,6 +520,20 @@ async function cloudSync(quiet) {
   }
 }
 
+// consulta leve (só os códigos das músicas): se algo entrou ou saiu da nuvem, sincroniza na hora
+let peeking = false;
+async function cloudPeek() {
+  if (peeking || syncing || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+  peeking = true;
+  try {
+    const ids = new Set((await (await sb('/rest/v1/mt_songs?select=id', { cache: 'no-store' })).json()).map(r => r.id));
+    const del = new Set(pendDel().map(d => d.id));
+    const chegou = songs.length < MAX && [...ids].some(id => !del.has(id) && !songs.some(s => s.id === id));
+    const saiu = songs.some(s => s.cloud && !ids.has(s.id) && !(cur && cur.meta.id === s.id));
+    if (chegou || saiu) cloudSync(true);
+  } catch (e) {} finally { peeking = false; }
+}
+
 /* ---------- áudio ---------- */
 let ctx = null, master = null, fader = null, masterAn = null;
 function audio() {
@@ -1671,6 +1685,7 @@ requestAnimationFrame(frame);
   if (cloudOn()) {
     cloudSync(false);
     setInterval(() => cloudSync(true), 60000);
+    setInterval(cloudPeek, 8000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudSync(true); });
     addEventListener('online', () => cloudSync(true));
   }
