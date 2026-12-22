@@ -477,7 +477,10 @@ async function cloudSync(quiet) {
   if (syncing) { syncAgain = true; return; }
   syncing = true;
   try {
-    for (const d of pendDel()) { await cloudDelete(d.id, d.n); setPendDel(pendDel().filter(x => x.id !== d.id)); }
+    // uma exclusão que falhe fica para a próxima vez, sem impedir o envio e o recebimento das músicas
+    for (const d of pendDel()) {
+      try { await cloudDelete(d.id, d.n); setPendDel(pendDel().filter(x => x.id !== d.id)); } catch (e) { console.warn('nuvem: exclusão pendente', e); }
+    }
     const rows = await (await sb('/rest/v1/mt_songs?select=*&order=created.asc', { cache: 'no-store' })).json();
     const ids = new Set(rows.map(r => r.id));
     // apagadas em outro aparelho
@@ -502,7 +505,7 @@ async function cloudSync(quiet) {
     renderSet();
     // novas que vieram de outro aparelho
     for (const r of rows) {
-      if (songs.some(s => s.id === r.id)) continue;
+      if (songs.some(s => s.id === r.id) || pendDel().some(d => d.id === r.id)) continue;
       if (songs.length >= MAX) { if (!fullWarned) { fullWarned = true; toast('Repertório cheio: apague uma música para receber as outras da nuvem.'); } break; }
       await cloudDownload(r);
     }
