@@ -851,6 +851,7 @@ async function saveNewSong(name, list, separated, tags) {
   let stored = true;
   try {
     for (let i = 0; i < list.length; i++) {
+      if (list[i].mp3) { await putAudio(id + ':' + i, { mp3: list[i].mp3 }); continue; }
       const b = list[i].buf, ch = [];
       for (let k = 0; k < b.numberOfChannels; k++) ch.push(b.getChannelData(k).slice());
       await putAudio(id + ':' + i, ch);
@@ -958,6 +959,16 @@ async function decode(f) {
   const ab = await f.arrayBuffer();
   return await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, e => rej(new Error('o navegador não conseguiu ler “' + f.name + '” (' + ((e && e.message) || 'formato inválido') + ')'))); if (p && p.catch) p.catch(e => rej(new Error('o navegador não conseguiu ler “' + f.name + '”'))); });
 }
+// MP3 de até ~200 kbps vai para a nuvem do jeito que veio, sem converter de novo (maiores são convertidos para não pesar)
+const MAX_KBPS = 200;
+async function origMp3(f, dur) {
+  try {
+    if (!cloudOn() || !(dur > 0) || f.size * 8 / dur / 1000 > MAX_KBPS) return null;
+    const ab = await f.arrayBuffer(), b = new Uint8Array(ab);
+    const id3 = b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33, frame = b[0] === 0xff && (b[1] & 0xe6) === 0xe2; // só MP3 de verdade (camada III)
+    return id3 || frame ? ab : null;
+  } catch (e) { return null; }
+}
 async function go(separate) {
   const files = pending, tags = pendingTags; pending = null; $('dlg').classList.add('hidden');
   if (!files) return;
@@ -971,6 +982,10 @@ async function go(separate) {
         const buf = await decode(files[i]);
         list.push({ name: files.length === 1 ? 'Original' : baseName(files[i]), color: PALETTE[i % PALETTE.length], buf });
       }
+      // ou todas as faixas vão no MP3 original ou todas são convertidas: misturar poderia desalinhar as faixas
+      const orig = [];
+      for (let i = 0; i < files.length; i++) { const o = await origMp3(files[i], list[i].buf.duration); if (!o) break; orig.push(o); }
+      if (orig.length === files.length) list.forEach((t, i) => { t.mp3 = orig[i]; });
       hideProg(); await saveNewSong(name, list, files.length > 1, tags);
       return;
     }
