@@ -118,17 +118,25 @@ svg{display:block}
 </section>
 
 <style>
-.chords{display:flex;align-items:stretch;background:#0b0c0b;border-bottom:1px solid var(--line);height:clamp(64px,10vh,84px)}
-.cnow{flex:0 0 clamp(96px,14vw,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);background:#0f1110}
-.cnow small{font-size:10px;letter-spacing:.12em;color:var(--mute);font-weight:600}
-.cnow b{font-size:clamp(30px,5vh,42px);font-weight:700;color:var(--acc);line-height:1.05;text-shadow:0 0 14px #30d15866;white-space:nowrap}
-.cnow b.wait{font-size:13px;font-weight:500;color:var(--mute);text-shadow:none;text-align:center}
-.ctl{flex:1 1 auto;position:relative;overflow:hidden}
-.ctrack{position:absolute;top:0;bottom:0;left:0;will-change:transform}
-.ctrack span{position:absolute;top:10px;bottom:10px;display:flex;align-items:center;padding:0 10px;border-left:2px solid #2c2c2f;font-size:clamp(17px,2.6vh,22px);font-weight:600;color:#9a9a9f;white-space:nowrap;overflow:hidden;box-sizing:border-box}
-.ctrack span.on{color:#fff;border-left-color:var(--acc);background:linear-gradient(90deg,#30d15826,transparent 70%)}
-.ctrack span.n{color:#444}
-.cph{position:absolute;top:0;bottom:0;left:22%;width:2px;background:#fff;box-shadow:0 0 8px #fffa;pointer-events:none;z-index:1}
+.ly{position:fixed;z-index:15;display:flex;flex-direction:column;background:#0b0c0bf5;border:1px solid #3a3a3d;border-radius:14px;box-shadow:0 16px 50px #000d;overflow:hidden}
+.ly.hidden{display:none}
+.lyh{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;background:#161817;border-bottom:1px solid var(--line);cursor:move;touch-action:none;user-select:none}
+.lyh>b{font-size:26px;color:var(--acc);min-width:62px;line-height:1.1;text-shadow:0 0 14px #30d15866;margin-right:auto}
+.lyh button{min-height:0;height:36px;min-width:36px;padding:0 9px;font-size:13px;font-weight:700}
+.lyh span{display:flex;gap:6px}.lyh span.hidden{display:none}
+.lyi{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.lyi.hidden{display:none}.lyi button{min-height:0;height:32px;padding:0 12px;font-size:13px}
+.lyb{position:relative;flex:1 1 auto;overflow-y:auto;padding:10px 16px 45%;scrollbar-width:thin}
+.lr{padding:5px 10px;margin:3px 0;border-radius:8px;border-left:3px solid transparent;font-size:var(--lf);line-height:1.25;color:#77777c;cursor:pointer}
+.lr.on{color:#fff;font-weight:600;border-left-color:var(--acc);background:#30d1581c}
+.lw{display:inline-block;vertical-align:bottom}.lw b{display:block;height:1.25em;font-size:.8em;padding-right:.35em;white-space:nowrap}
+.lr em{font-style:normal;font-weight:700;color:#3f9d5a;border-radius:4px;padding:0 .15em}.lr.on em{color:var(--acc)}.lr em.on{background:var(--acc);color:#03150a}
+.lr.solo{font-size:calc(var(--lf)*.85);word-spacing:.5em}
+.lyt{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.lyt.hidden{display:none}
+#lyTapGo{flex:1;min-width:0;min-height:58px;background:var(--acc);color:#03150a;border:0;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+#lySize{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 60%,#6a6a70 60% 66%,transparent 66% 76%,#6a6a70 76% 82%,transparent 82%)}
+#lyList{max-height:170px;overflow:auto;margin:8px 0;font-size:14px;color:var(--mute)}#lyList button{display:block;width:100%;text-align:left;margin-bottom:5px;padding:8px 10px;font-weight:400;font-size:14px}
+#lyTxt{user-select:text;-webkit-user-select:text;width:100%;height:min(210px,26vh);box-sizing:border-box;background:#0e0e0f;color:var(--ink);border:1px solid #3a3a3d;border-radius:8px;padding:10px;font:15px/1.4 inherit;font-family:inherit}
 .mix{flex:1 1 auto;display:flex;min-height:300px;background:#0e0e0f}
 .strips{flex:1 1 auto;display:flex;overflow-x:auto;scrollbar-width:thin}
 .strip{flex:1 0 74px;max-width:120px;display:flex;flex-direction:column;align-items:center;border-right:1px solid #1e1e20;padding:10px 0 10px;position:relative}
@@ -192,9 +200,12 @@ svg{display:block}
   <button id="clkAuto" aria-label="Andamento automático">AUTO</button>
   <div class="dots" id="clkDots"></div>
 </section>
-<section class="chords hidden" id="chords" aria-label="Acordes da música">
-  <div class="cnow"><small>ACORDE</small><b id="cNow">–</b></div>
-  <div class="ctl" id="ctl"><div class="ctrack" id="ctrack"></div><div class="cph"></div></div>
+<section class="ly hidden" id="ly" aria-label="Cifra e letra da música">
+  <div class="lyh"><b id="lyNow" title="Acorde de agora">–</b><span id="lyOff"><button id="lyEarly" title="Adiantar a letra" aria-label="Adiantar a letra">◀ letra</button><button id="lyLate" title="Atrasar a letra" aria-label="Atrasar a letra">letra ▶</button></span><button id="lySm" aria-label="Diminuir a letra">A−</button><button id="lyBg" aria-label="Aumentar a letra">A+</button><button id="lyEdit">Letra</button><button id="lyX" aria-label="Fechar a cifra">×</button></div>
+  <div class="lyi hidden" id="lyInfo"></div>
+  <div class="lyb" id="lyBody"></div>
+  <div class="lyt hidden" id="lyTapBar"><button id="lyTapGo"></button><button id="lyTapNo">Cancelar</button></div>
+  <div id="lySize" title="Mudar o tamanho"></div>
 </section>
 <main class="mix">
   <div class="strips" id="strips"></div>
@@ -205,7 +216,7 @@ svg{display:block}
       <button id="tsolo" aria-label="Limpar solos">SOLO<br>OFF</button>
       <button id="tloop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
       <button id="tnext" aria-label="Avançar sozinho para a próxima música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 7.5a4.5 4.5 0 1 0 0 9M15 16.5a4.5 4.5 0 1 0 0-9M8 12h8"/></svg></button>
-      <button id="tchord" aria-label="Mostrar ou esconder os acordes">CIFRA</button>
+      <button id="tchord" aria-label="Mostrar ou esconder a cifra com a letra">CIFRA</button>
       <button id="tclick" aria-label="Ligar ou desligar o click (metrônomo)">CLICK</button>
     </div>
     <div id="mstrip" style="display:flex"></div>
@@ -305,6 +316,17 @@ svg{display:block}
     <label for="renTxt" style="margin-top:14px">Ou digite outro nome</label>
     <input type="text" id="renTxt" maxlength="24" autocomplete="off">
     <div class="acts"><button id="renNo">Cancelar</button><button id="renOk" style="background:var(--acc);color:#03150a;border:0;font-weight:700">Salvar</button></div>
+  </div>
+</div>
+<div class="ov hidden" id="lyDlg">
+  <div class="box" style="width:min(640px,100%);max-height:94vh;overflow:auto">
+    <h2>Letra da música</h2>
+    <label for="lyQ">Procurar na internet (música e artista)</label>
+    <div style="display:flex;gap:8px"><input type="text" id="lyQ" autocomplete="off" style="flex:1;min-width:0"><button id="lyFind">Procurar</button></div>
+    <div id="lyList"></div>
+    <label for="lyTxt">Ou cole a letra aqui, um verso por linha</label>
+    <textarea id="lyTxt"></textarea>
+    <div class="acts" style="flex-wrap:wrap"><button id="lyDel" style="color:var(--red)">Tirar a letra</button><button id="lyNo">Cancelar</button><button id="lySync">Marcar o tempo</button><button id="lyOk" style="background:var(--acc);color:#03150a;border:0;font-weight:700">Salvar</button></div>
   </div>
 </div>
 <div class="ov hidden" id="cfm">
@@ -422,7 +444,8 @@ async function pmap(n, lim, fn) {
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
   // as cores da onda viajam junto da primeira faixa, sem precisar de coluna nova no banco
-  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {})) });
+  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {})) });
+const rowLyric = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].lyric; return c && Array.isArray(c.l) ? c : null; };
 const rowColors = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].colors; return c && Array.isArray(c.s) ? c : null; };
 const cloudTracks = m => sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(m).tracks }) });
 async function cloudUpload(m) {
@@ -444,6 +467,7 @@ async function cloudDownload(r) {
   const meta = { id: r.id, name: r.name, separated: !!r.separated, artist: r.artist || '', cover: r.cover || null, created: Number(r.created) || Date.now(), dur: r.dur, master: 100, cloud: true,
     tracks: r.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
   if (rowColors(r)) meta.colors = rowColors(r);
+  if (rowLyric(r)) meta.lyric = rowLyric(r);
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -499,8 +523,11 @@ async function cloudSync(quiet) {
       }
       if (m && m.cloud) { // cores da onda: vale a pintura mais recente
         const rc = rowColors(r), ra = rc ? rc.at : 0, la = m.colors ? m.colors.at : 0;
-        if (ra > la) { m.colors = rc; await putSong(m).catch(() => {}); if (cur && cur.meta === m) drawWave(); }
-        else if (la > ra) await cloudTracks(m).catch(() => {});
+        const ry = rowLyric(r), rl = ry ? ry.at : 0, ll = m.lyric ? m.lyric.at : 0; // letra: também vale a mais recente
+        if (ra > la) m.colors = rc;
+        if (rl > ll) m.lyric = ry;
+        if (ra > la || rl > ll) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
+        if (la > ra || ll > rl) await cloudTracks(m).catch(() => {});
       }
     }
     renderSet();
@@ -612,10 +639,10 @@ function ui() {
   $('wtag').classList.toggle('hidden', !cur);
   $('loop').classList.toggle('on', prefs.loop); $('tloop').classList.toggle('on', prefs.loop);
   $('tnext').classList.toggle('on', prefs.next);
-  $('tchord').classList.toggle('on', prefs.chords !== false);
+  $('tchord').classList.toggle('on', !!prefs.ly);
   $('tclick').classList.toggle('on', !!prefs.click);
   $('clickBar').classList.toggle('hidden', !cur || !prefs.click);
-  $('chords').classList.toggle('hidden', !cur || prefs.chords === false);
+  $('ly').classList.toggle('hidden', !cur || !prefs.ly);
   $('nTracks').textContent = cur ? cur.tracks.length : 0;
   if (!cur) { $('pos').textContent = '00:00'; $('dur').textContent = '0:00 / 0:00'; }
 }
@@ -789,7 +816,7 @@ $('t0db').onclick = () => { list().forEach((t, i) => { t.vol = 100; setFd($('f' 
 $('tmute').onclick = () => { const L = list(), all = L.every(t => t.mute); L.forEach(t => t.mute = !all); buildMixer(); };
 $('tsolo').onclick = () => { list().forEach(t => t.solo = false); buildMixer(); };
 $('tloop').onclick = $('loop').onclick = () => { prefs.loop = !prefs.loop; savePrefs(); ui(); };
-$('tchord').onclick = () => { prefs.chords = prefs.chords === false; savePrefs(); ui(); if (prefs.chords && cur) chordsFor(cur); };
+$('tchord').onclick = () => { prefs.ly = !prefs.ly; if (!prefs.ly) lyTapEnd(); savePrefs(); ui(); if (prefs.ly && cur) chordsFor(cur); else if (prefs.ly) toast('Abra uma música para ver a cifra com a letra.'); };
 $('tnext').onclick = () => { prefs.next = !prefs.next; savePrefs(); ui(); renderSet(); toast(prefs.next ? 'Avanço automático ligado: ao terminar, a próxima música começa.' : 'Avanço automático desligado.'); };
 $('fade').onclick = () => {
   if (!playing || fading) return;
@@ -1235,7 +1262,7 @@ addEventListener('drop', e => {
 $('play').onclick = toggle;
 $('rew').onclick = () => seek(0);
 addEventListener('keydown', e => {
-  if (e.target.matches('input[type=text]') || !$('dlg').classList.contains('hidden') || !$('cfm').classList.contains('hidden') || !$('renDlg').classList.contains('hidden') || e.target.closest('.fd')) return;
+  if (e.target.matches('input[type=text],textarea') || !$('lyDlg').classList.contains('hidden') || !$('dlg').classList.contains('hidden') || !$('cfm').classList.contains('hidden') || !$('renDlg').classList.contains('hidden') || e.target.closest('.fd')) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
   else if (e.key === 'Home') seek(0);
   else if (e.key === 'ArrowLeft') cur && seek(position() - 5);
@@ -1370,7 +1397,7 @@ async function downloadTrack(i, btn) {
 /* ---------- acordes detectados automaticamente (como no Moises) ---------- */
 const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const CH_NAMES = [...NOTES, ...NOTES.map(n => n + 'm'), ''];  // 0-11 maior, 12-23 menor, 24 = sem acorde
-const CH_V = 3, PXS = 48; // versão do detector; pixels por segundo na linha do tempo
+const CH_V = 3; // versão do detector
 function fft(re, im) { // FFT complexa no lugar (tamanho potência de 2)
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
@@ -1463,42 +1490,240 @@ async function detectChords(tracks, token) {
   }
   return seg.map(([t, k]) => [Math.round(t * 100) / 100, k]);
 }
-let chordTok = 0, chordIdx = -2;
+/* ---------- cifra + letra: janelinha que acompanha a música ----------
+   meta.lyric = { at, off, est, l: [[segundo, texto], …] } — texto vazio = trecho sem canto; est = tempo aproximado */
+const CH_ON = () => !!prefs.ly;
+let lyRows = [], lyCur = -2, lyCh = -2, lyMsg = '', lyTap = null, lyFound = [], lyDlgFor = null;
+const lyOf = c => c.meta.lyric && c.meta.lyric.l.length ? c.meta.lyric : null; // letra tirada fica guardada vazia
+const lyReady = () => cur && cur.meta.chords && cur.meta.chords.v === CH_V;
+const heard = p => playing && ctx ? Math.max(0, p - (ctx.outputLatency || 0) - (ctx.baseLatency || 0)) : p; // o que você ouve agora
+let chordTok = 0;
 async function chordsFor(c) {
-  const tok = ++chordTok; chordIdx = -2;
-  $('ctrack').innerHTML = '';
-  if (prefs.chords === false) return;
+  const tok = ++chordTok;
+  if (lyTap && lyTap.c !== c) lyTapEnd();
+  if (lyDlgFor && lyDlgFor !== c) lyDlgClose();
+  lyMsg = '';
+  if (!CH_ON()) return;
   const m = c.meta;
+  lyRender(); lyAuto(c);
   if (!(m.chords && m.chords.v === CH_V)) {
-    $('cNow').className = 'wait'; $('cNow').textContent = 'Lendo os acordes…';
     let list = null;
     try { list = await detectChords(c.tracks, tok); } catch (e) { console.warn('acordes', e); list = []; }
     if (list === null || tok !== chordTok || cur !== c) return;
     m.chords = { v: CH_V, c: list };
     if (songs.includes(m)) putSong(m).catch(() => {});
+    lyRender();
   }
-  if (tok !== chordTok || cur !== c) return;
-  const L = m.chords.c, end = c.dur;
-  $('ctrack').innerHTML = L.map(([t, k], i) => {
-    const w = ((i + 1 < L.length ? L[i + 1][0] : end) - t) * PXS;
-    return `<span data-i="${i}" class="${k === 24 ? 'n' : ''}" style="left:${(t * PXS).toFixed(1)}px;width:${Math.max(2, w).toFixed(1)}px">${CH_NAMES[k] || '·'}</span>`;
-  }).join('');
-  $('cNow').className = ''; $('cNow').textContent = '–';
+}
+// monta as linhas: cada verso com os acordes dele; trechos sem canto viram linhas só de acordes
+function lyBuild() {
+  const C = lyReady() ? cur.meta.chords.c : [], ly = lyOf(cur), off = ly ? ly.off || 0 : 0, end = cur.dur, rows = [];
+  const inside = (a, b) => { const o = []; C.forEach(([t, k], i) => { if (t >= a && t < b && k !== 24) o.push([t, k, i]); }); return o; };
+  const solo = (a, b) => {
+    const cs = inside(a, b);
+    if (!cs.length) { if (b - a > 4) rows.push({ t: a, x: '', c: [] }); return; }
+    for (let i = 0; i < cs.length; i += 6) rows.push({ t: i ? cs[i][0] : a, x: '', c: cs.slice(i, i + 6) });
+  };
+  const L = ly ? ly.l.map(([t, x]) => [t + off, x]) : [];
+  if (!L.length) { solo(0, end); return rows; }
+  if (L[0][0] > .5) solo(0, L[0][0]);
+  L.forEach(([a, x], i) => {
+    const b = i + 1 < L.length ? L[i + 1][0] : end;
+    if (!x) return solo(a, b);
+    // verso com pausa longa depois: a pausa vira trecho instrumental
+    const sing = Math.max(3, x.length * .16), e = b - a > sing + 5 ? a + sing : b, cs = inside(a, e);
+    if (!cs.length || cs[0][0] > a + .6) { // acorde que já vinha soando
+      let k = -1; for (let j = 0; j < C.length && C[j][0] < a; j++) k = j;
+      if (k >= 0 && C[k][1] !== 24) cs.unshift([a, C[k][1], k]);
+    }
+    rows.push({ t: a, e, x, c: cs });
+    if (e < b) solo(e, b);
+  });
+  return rows;
+}
+function lyRow(r, n) {
+  const ch = c => `<em data-c="${c[2]}">${CH_NAMES[c[1]] || '·'}</em>`;
+  if (!r.x) return `<div class="lr solo" data-r="${n}">${r.c.length ? r.c.map(ch).join(' ') : '♪'}</div>`;
+  const words = r.x.split(/\s+/), at = words.map(() => []), len = r.x.length;
+  let pos = 0; const st = words.map(w => { const p = pos; pos += w.length + 1; return p; });
+  for (const c of r.c) { // o acorde cai na palavra cantada naquele momento
+    const q = Math.max(0, (c[0] - r.t) / Math.max(.5, r.e - r.t)) * len;
+    let j = 0; st.forEach((s, i) => { if (Math.abs(s - q) < Math.abs(st[j] - q)) j = i; });
+    at[j].push(c);
+  }
+  return `<div class="lr" data-r="${n}">` + words.map((w, i) => `<span class="lw">${r.c.length ? `<b>${at[i].map(ch).join(' ')}</b>` : ''}${esc(w)}</span>`).join(' ') + '</div>';
+}
+function lyRender() {
+  if (!cur || !CH_ON()) return;
+  const ly = lyOf(cur);
+  lyRows = lyBuild(); lyCur = lyCh = -2;
+  const note = !lyReady() ? 'Lendo os acordes…' : '';
+  const info = ly ? (ly.est ? 'Tempo da letra aproximado: use “Letra” → “Marcar o tempo” para acertar.' : '') : lyMsg || 'Esta música ainda está sem letra.';
+  $('lyInfo').innerHTML = (note ? `<span>${note}</span>` : '') + (info ? `<span>${esc(info)}</span>` : '') + (ly ? '' : '<button id="lyAdd">Colocar a letra</button>');
+  $('lyInfo').classList.toggle('hidden', !note && !info);
+  $('lyOff').classList.toggle('hidden', !ly);
+  $('lyBody').innerHTML = lyRows.map(lyRow).join('');
   chordFrame(position());
 }
 function chordFrame(p) {
-  if (!cur || prefs.chords === false || !cur.meta.chords || cur.meta.chords.v !== CH_V) return;
-  if (playing && ctx) p = Math.max(0, p - (ctx.outputLatency || 0) - (ctx.baseLatency || 0)); // o que você ouve agora
-  const L = cur.meta.chords.c, w = $('ctl').clientWidth;
-  $('ctrack').style.transform = 'translateX(' + (w * 0.22 - p * PXS).toFixed(1) + 'px)';
-  let lo = 0, hi = L.length - 1, i = -1;
-  while (lo <= hi) { const md = (lo + hi) >> 1; if (L[md][0] <= p) { i = md; lo = md + 1; } else hi = md - 1; }
-  if (i === chordIdx) return;
-  const old = $('ctrack').querySelector('span.on'); if (old) old.classList.remove('on');
-  chordIdx = i;
-  const el = i >= 0 ? $('ctrack').querySelector('span[data-i="' + i + '"]') : null; if (el) el.classList.add('on');
-  $('cNow').textContent = i >= 0 && L[i][1] !== 24 ? CH_NAMES[L[i][1]] : '–';
+  if (!cur || !CH_ON()) return;
+  p = heard(p);
+  let r = -1; for (let i = 0; i < lyRows.length && lyRows[i].t <= p + .05; i++) r = i;
+  const body = $('lyBody');
+  if (lyTap) r = lyTap.rows[Math.min(lyTap.i, lyTap.rows.length - 1)];
+  if (r !== lyCur) {
+    body.querySelectorAll('.lr.on').forEach(e => e.classList.remove('on')); lyCur = r;
+    const el = body.children[Math.max(0, r)];
+    if (el) { if (r >= 0) el.classList.add('on'); body.scrollTo({ top: el.offsetTop - body.clientHeight * .36, behavior: 'smooth' }); }
+  }
+  if (!lyReady()) { $('lyNow').textContent = '…'; return; }
+  const C = cur.meta.chords.c; let c = -1; for (let lo = 0, hi = C.length - 1; lo <= hi;) { const md = (lo + hi) >> 1; if (C[md][0] <= p) { c = md; lo = md + 1; } else hi = md - 1; }
+  const key = c + ':' + r; if (key === lyCh) return; lyCh = key;
+  body.querySelectorAll('em.on').forEach(e => e.classList.remove('on'));
+  const e = r >= 0 && body.children[r] && body.children[r].querySelector(`em[data-c="${c}"]`); if (e) e.classList.add('on');
+  $('lyNow').textContent = c >= 0 && C[c][1] !== 24 ? CH_NAMES[C[c][1]] : '–';
 }
+function lySave(c, ly) {
+  const m = c.meta; m.lyric = Object.assign(ly, { at: Date.now() }); lyMsg = '';
+  if (songs.includes(m)) putSong(m).catch(() => {});
+  if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
+  if (cur === c) lyRender();
+}
+/* letra com tempo no formato [mm:ss.xx] */
+function lyParse(s) {
+  const o = [];
+  for (const ln of String(s).split(/\r?\n/)) {
+    const ts = [...ln.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)]; if (!ts.length) continue;
+    const x = ln.replace(/\[[^\]]*\]/g, '').replace(/<\d+:[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    for (const t of ts) o.push([+t[1] * 60 + parseFloat(t[2].replace(':', '.')), x]);
+  }
+  return o.sort((a, b) => a[0] - b[0]);
+}
+const lyLines = s => String(s).split(/\r?\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+// letra sem tempo: espalha os versos só pelos momentos em que a voz canta
+function lyGuess(c, lines) {
+  const W = SR / 10, v = c.tracks.find(t => /^voz/i.test(roleOf(t))), n = Math.floor(c.dur * 10), on = new Uint8Array(n);
+  if (v) {
+    const d = v.buf.getChannelData(0), e = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = i * W, z = Math.min(d.length, j + W); j < z; j += 4) s += d[j] * d[j]; e[i] = Math.sqrt(s * 4 / W); }
+    const th = Math.max(.002, Float32Array.from(e).sort()[Math.floor(n * .95)] * .15);
+    for (let i = 0; i < n; i++) on[i] = e[i] > th ? 1 : 0;
+  }
+  let tot = on.reduce((a, b) => a + b, 0);
+  if (tot < 50) { on.fill(0); on.fill(1, Math.floor(n * .06), Math.floor(n * .95)); tot = on.reduce((a, b) => a + b, 0); }
+  const sum = lines.reduce((a, x) => a + x.length + 4, 0), out = []; let acc = 0, i = 0, seen = 0;
+  for (const x of lines) {
+    const goal = acc / sum * tot;
+    while (i < n - 1 && (seen < goal || !on[i])) { seen += on[i]; i++; }
+    out.push([i / 10, x]); acc += x.length + 4;
+  }
+  return out;
+}
+/* busca na base pública LRCLIB: só o nome da música (e o artista) é enviado */
+const lyNorm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const lyQuery = m => ((m.name || '') + ' ' + (m.artist || '')).replace(/\.(mp3|wav)\b/gi, '').replace(/[([][^)\]]*[)\]]/g, ' ').replace(/^\s*\d+\s*[-._]\s*/, '').replace(/\b(playback|karaok[eê]|multitracks?|oficial|official|ao vivo|live|video|clipe|lyrics?|letra)\b/gi, ' ').replace(/[_\-–|]+/g, ' ').replace(/\s+/g, ' ').trim();
+async function lySearch(q, dur) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q), { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const far = x => Math.abs((x.duration || 0) - dur);
+    return (await r.json()).filter(x => x.syncedLyrics || x.plainLyrics).sort((a, b) => (!!b.syncedLyrics - !!a.syncedLyrics) || far(a) - far(b)).slice(0, 12);
+  } finally { clearTimeout(t); }
+}
+function lyUse(c, x) {
+  const l = x.syncedLyrics ? lyParse(x.syncedLyrics) : [];
+  if (l.length) lySave(c, { off: 0, l }); else lySave(c, { off: 0, est: true, l: lyGuess(c, lyLines(x.plainLyrics)) });
+}
+async function lyAuto(c) {
+  const m = c.meta; if (m.lyric || m.lyTry || navigator.onLine === false) return;
+  const q = lyQuery(m); if (q.length < 3) return;
+  lyMsg = 'Procurando a letra…'; lyRender();
+  let msg = 'Não achei a letra certa sozinho.';
+  try {
+    const words = lyNorm(q).split(' ');
+    // sozinho, só aceita com tempo, mesma duração e título que bate com o nome da música
+    const hit = (await lySearch(q, c.dur)).find(x => x.syncedLyrics && Math.abs(x.duration - c.dur) <= 3 && lyNorm(x.trackName.replace(/[([].*/, '')).split(' ').every(w => words.includes(w)));
+    m.lyTry = 1;
+    if (hit && !m.lyric) { lyUse(c, hit); return; }
+    if (songs.includes(m)) putSong(m).catch(() => {});
+  } catch (e) { msg = 'Não consegui procurar a letra agora.'; }
+  if (cur === c && !m.lyric) { lyMsg = msg; lyRender(); }
+}
+/* diálogo da letra */
+function lyDlgOpen() {
+  if (!cur) return; lyDlgFor = cur; lyFound = [];
+  $('lyQ').value = lyQuery(cur.meta); $('lyList').innerHTML = '';
+  $('lyTxt').value = cur.meta.lyric ? cur.meta.lyric.l.map(x => x[1]).filter(Boolean).join('\n') : '';
+  $('lyDel').classList.toggle('hidden', !lyOf(cur)); $('lyDlg').classList.remove('hidden');
+}
+function lyDlgClose() { lyDlgFor = null; $('lyDlg').classList.add('hidden'); }
+async function lyDoSearch() {
+  const c = lyDlgFor, q = $('lyQ').value.trim(); if (!c || !q) return;
+  $('lyList').textContent = 'Procurando…';
+  try { const f = await lySearch(q, c.dur); if (lyDlgFor !== c) return; lyFound = f; }
+  catch (e) { $('lyList').textContent = 'Não consegui procurar agora. Confira a internet ou cole a letra abaixo.'; return; }
+  $('lyList').innerHTML = lyFound.map((x, i) => `<button data-l="${i}"><b>${esc(x.trackName)}</b> — ${esc(x.artistName)} · ${fmt(x.duration)} · ${x.syncedLyrics ? 'com tempo' : 'sem tempo'}</button>`).join('') || 'Nada encontrado. Tente com o nome do artista ou cole a letra abaixo.';
+}
+// salva o texto do campo; devolve false se estiver vazio
+function lySaveText() {
+  const c = lyDlgFor, s = $('lyTxt').value, lines = lyLines(s), old = c.meta.lyric; if (!lines.length) return false;
+  const timed = lyParse(s);
+  if (timed.length) lySave(c, { off: 0, l: timed });
+  else if (old && old.l.filter(x => x[1]).length === lines.length) { // só corrigiu palavras: mantém o tempo
+    let i = 0; lySave(c, { off: old.off || 0, est: !!old.est, l: old.l.map(([t, x]) => [t, x ? lines[i++] : '']) });
+  } else lySave(c, { off: 0, est: true, l: lyGuess(c, lines) });
+  return true;
+}
+$('lyFind').onclick = lyDoSearch;
+$('lyQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lyDoSearch(); } });
+$('lyList').addEventListener('click', e => { const b = e.target.closest('[data-l]'), c = lyDlgFor; if (!b || !c) return; lyDlgClose(); lyUse(c, lyFound[+b.dataset.l]); });
+$('lyNo').onclick = lyDlgClose;
+$('lyOk').onclick = () => { if (lySaveText()) lyDlgClose(); else toast('Cole ou digite a letra primeiro.'); };
+$('lyDel').onclick = () => { const c = lyDlgFor; lyDlgClose(); lySave(c, { off: 0, l: [] }); c.meta.lyTry = 1; };
+$('lySync').onclick = () => { if (!lySaveText()) return toast('Cole ou digite a letra primeiro.'); lyDlgClose(); lyTapStart(); };
+/* marcar o tempo: um toque no começo de cada verso */
+function lyTapStart() {
+  const l = cur.meta.lyric.l.filter(x => x[1]);
+  lyTap = { c: cur, l, i: 0, t: [], rows: [] };
+  lyRows.forEach((r, i) => { if (r.x) lyTap.rows.push(i); });
+  $('lyTapBar').classList.remove('hidden'); lyTapUi(); seek(0); if (!playing) play();
+}
+function lyTapUi() { $('lyTapGo').textContent = 'TOQUE quando começar: ' + lyTap.l[lyTap.i][1]; lyCur = -2; }
+function lyTapEnd() { lyTap = null; lyCur = -2; $('lyTapBar').classList.add('hidden'); }
+function lyTapHit() {
+  if (!lyTap || !playing) return;
+  lyTap.t.push(Math.round(heard(position()) * 100) / 100); lyTap.i++;
+  if (lyTap.i < lyTap.l.length) return lyTapUi();
+  const k = lyTap; lyTapEnd(); lySave(k.c, { off: 0, l: k.l.map((x, i) => [k.t[i], x[1]]) }); toast('Tempo da letra salvo.');
+}
+$('lyTapGo').onclick = lyTapHit; $('lyTapNo').onclick = lyTapEnd;
+addEventListener('keydown', e => { if (lyTap && e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) lyTapHit(); } }, true);
+/* botões, mover e redimensionar */
+const lyOffset = d => { const ly = cur && cur.meta.lyric; if (!ly) return; const off = Math.round(((ly.off || 0) + d) * 10) / 10; lySave(cur, Object.assign({}, ly, { off })); toast('Letra ' + (off ? Math.abs(off).toFixed(1).replace('.', ',') + ' s mais ' + (off < 0 ? 'cedo' : 'tarde') : 'no tempo original') + '.'); };
+$('lyEarly').onclick = () => lyOffset(-.3); $('lyLate').onclick = () => lyOffset(.3);
+const lyFont = d => { prefs.lyF = Math.max(14, Math.min(48, (prefs.lyF || 22) + d)); savePrefs(); lyPlace(); lyCur = -2; };
+$('lySm').onclick = () => lyFont(-2); $('lyBg').onclick = () => lyFont(2);
+$('lyEdit').onclick = lyDlgOpen; $('lyInfo').addEventListener('click', e => { if (e.target.id === 'lyAdd') lyDlgOpen(); });
+$('lyX').onclick = () => { lyTapEnd(); prefs.ly = false; savePrefs(); ui(); };
+$('lyBody').addEventListener('click', e => { const r = e.target.closest('.lr'); if (r && cur && !lyTap) seek(Math.min(cur.dur, lyRows[+r.dataset.r].t)); });
+function lyPlace() {
+  const el = $('ly'), W = innerWidth, H = innerHeight, b = prefs.lyBox || { w: Math.min(620, W - 24), h: Math.min(400, H * .5), x: (W - Math.min(620, W - 24)) / 2, y: H * .3 };
+  const w = Math.min(W - 8, Math.max(290, b.w)), h = Math.min(H - 8, Math.max(200, b.h));
+  el.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(4, Math.min(W - w - 4, b.x))}px;top:${Math.max(4, Math.min(H - h - 4, b.y))}px;--lf:${prefs.lyF || 22}px`;
+}
+let lyDrag = null;
+$('ly').addEventListener('pointerdown', e => {
+  const size = e.target.closest('#lySize'); if (e.button !== 0 || !size && (!e.target.closest('.lyh') || e.target.closest('button'))) return;
+  e.preventDefault(); const r = $('ly').getBoundingClientRect();
+  lyDrag = { id: e.pointerId, size, x: e.clientX, y: e.clientY, b: { x: r.left, y: r.top, w: r.width, h: r.height } }; $('ly').setPointerCapture(e.pointerId);
+});
+$('ly').addEventListener('pointermove', e => {
+  if (!lyDrag || e.pointerId !== lyDrag.id) return;
+  const dx = e.clientX - lyDrag.x, dy = e.clientY - lyDrag.y, b = lyDrag.b;
+  prefs.lyBox = lyDrag.size ? { x: b.x, y: b.y, w: b.w + dx, h: b.h + dy } : { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }; lyPlace();
+});
+for (const n of ['pointerup', 'pointercancel']) $('ly').addEventListener(n, () => { if (!lyDrag) return; lyDrag = null; savePrefs(); lyCur = -2; });
+addEventListener('resize', lyPlace); lyPlace();
 
 /* ---------- click (metrônomo) com andamento automático ---------- */
 const BEAT_V = 2;
