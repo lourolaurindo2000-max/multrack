@@ -541,7 +541,10 @@ async function pmap(n, lim, fn) {
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
   // as cores da onda viajam junto da primeira faixa, sem precisar de coluna nova no banco
-  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {})) });
+  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {}, i === 0 && beatAt(m.beat) ? { beat: m.beat } : {})) });
+// ajustes do click feitos à mão (o cálculo automático cada aparelho faz sozinho)
+const beatAt = b => b && b.v === BEAT_V && b.bpm > 0 ? b.at || (b.manual ? 1 : 0) : 0;
+const rowBeat = r => { const b = r.tracks && r.tracks[0] && r.tracks[0].beat; return beatAt(b) ? b : null; };
 const rowLyric = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].lyric; return c && Array.isArray(c.l) ? c : null; };
 const rowColors = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].colors; return c && Array.isArray(c.s) ? c : null; };
 const cloudTracks = m => sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(m).tracks }) });
@@ -565,6 +568,7 @@ async function cloudDownload(r) {
     tracks: r.tracks.map(t => ({ name: t.name, orig: t.orig || '', color: t.color, vol: 100, mute: !!t.mute, solo: false })) };
   if (rowColors(r)) meta.colors = rowColors(r);
   if (rowLyric(r)) meta.lyric = rowLyric(r);
+  if (rowBeat(r)) meta.beat = rowBeat(r);
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -623,8 +627,10 @@ async function cloudSync(quiet) {
         const ry = rowLyric(r), rl = ry ? ry.at : 0, ll = m.lyric ? m.lyric.at : 0; // letra: também vale a mais recente
         if (ra > la) m.colors = rc;
         if (rl > ll) m.lyric = ry;
-        if (ra > la || rl > ll) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
-        if (la > ra || ll > rl) await cloudTracks(m).catch(() => {});
+        const rb = rowBeat(r), bR = beatAt(rb), bL = beatAt(m.beat); // click: idem
+        if (bR > bL) { m.beat = rb; if (cur && cur.meta === m) { beatTok++; clickUI(); clickReset(); } }
+        if (ra > la || rl > ll || bR > bL) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
+        if (la > ra || ll > rl || bL > bR) await cloudTracks(m).catch(() => {});
       }
     }
     renderSet();
@@ -2018,6 +2024,7 @@ async function beatFor(c, force, tap) {
     if (u > .3 && u < .7) b.beats = L.map(t => Math.round((t + per / 2) * 1e4) / 1e4);
   }
   m.beat = b || { v: BEAT_V, bpm: 120, t0: 0, meter: 4, manual: true };
+  if (force) { m.beat.at = Date.now(); beatPush(m); } // AUTO e TAP também valem para os outros aparelhos
   if (songs.includes(m)) putSong(m).catch(() => {});
   clickUI(); clickReset();
   if (!b) toast('Não consegui descobrir o andamento dessa música: use o TAP ou o − / +.');
@@ -2080,7 +2087,11 @@ function clickDots(p) {
   const k = beatIndexAt(b, p + 1e-6) - 1, t1 = beatTime(b, k), ph = (p - t1) / per, i = beatAcc(b, k);
   [...$('clkDots').children].forEach((d, j) => { d.classList.toggle('on', playing && j === i && ph < 0.35); d.classList.toggle('acc', j === 0); });
 }
-function beatSave() { cur.meta.beat.manual = true; putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
+let beatUp = null;
+function beatPush(m) { // junta vários toques seguidos num envio só; sem internet, a próxima sincronização envia
+  clearTimeout(beatUp); beatUp = setTimeout(() => { if (cloudOn() && m.cloud && beatAt(m.beat)) cloudTracks(m).catch(() => {}); }, 1200);
+}
+function beatSave() { cur.meta.beat.manual = true; cur.meta.beat.at = Date.now(); beatPush(cur.meta); putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
 const beatNow = () => heard(position());
 function beatNear(b, t) { const k = beatIndexAt(b, t); return k > 0 && t - beatTime(b, k - 1) < beatTime(b, k) - t ? k - 1 : k; }
 function setBpm(d) { // vira grade fixa a partir da batida de agora, sem perder o tempo 1
