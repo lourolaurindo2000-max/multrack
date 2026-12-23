@@ -70,7 +70,7 @@ svg{display:block}
 <style>
 .set{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 12px 10px;scrollbar-width:none}
 .set::-webkit-scrollbar{display:none}
-.card{flex:0 0 clamp(130px,19vw,170px);scroll-snap-align:start;background:none;border:0;padding:0;text-align:left;position:relative;min-height:0;border-radius:0}
+.card{flex:0 0 var(--cw,clamp(130px,19vw,170px));scroll-snap-align:start;background:none;border:0;padding:0;text-align:left;position:relative;min-height:0;border-radius:0}
 .art{aspect-ratio:1.5;border-radius:6px;border:2px solid transparent;display:grid;place-items:center;padding:10px;text-align:center;font-weight:700;font-size:clamp(14px,2.2vw,20px);line-height:1.05;color:#fff;text-shadow:0 2px 10px #0009;overflow:hidden;letter-spacing:-.01em}
 .card.cur .art{border-color:#f2f2f2;box-shadow:0 0 18px #ffffff2e}
 .nm{display:block;padding:7px 2px 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d6d8}
@@ -84,12 +84,20 @@ svg{display:block}
 .ar{display:block;font-size:12px;color:var(--mute);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pic{display:none;position:absolute;left:50%;top:calc(33% - 16px);transform:translateX(-50%);background:#000c;border:1px solid #fff6;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap}
 .editing .pic{display:block}
+.set.sized{scroll-snap-type:none}.set.sized .card,.set.sized .newc{flex-basis:var(--cw)}
+.set.sized .art{font-size:clamp(10px,calc(var(--cw)*.115),34px);padding:6px}
+.gw{position:absolute;left:0;right:0;top:0;aspect-ratio:1.5;pointer-events:none}
+.grip{position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:auto;cursor:nwse-resize;touch-action:none;opacity:.55;border-radius:0 0 6px 0;background:linear-gradient(135deg,transparent 55%,#fff 55% 62%,transparent 62% 74%,#fff 74% 81%,transparent 81%)}
+.card:hover .grip{opacity:1}
 .newc{flex:0 0 clamp(110px,15vw,140px);scroll-snap-align:start;aspect-ratio:1.5;border:2px dashed #333;border-radius:6px;background:none;color:var(--mute);font-size:13px;line-height:1.4}
 </style>
 <nav class="set" id="set" aria-label="Repertório"></nav>
 
 <style>
 .wave{position:relative;height:clamp(70px,12vh,104px);margin:0 0 0;background:#0f1110;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;touch-action:none}
+.wgrip{position:absolute;left:0;right:0;bottom:0;height:12px;z-index:3;cursor:ns-resize;touch-action:none}
+.wgrip::after{content:"";position:absolute;left:50%;bottom:4px;width:54px;height:4px;margin-left:-27px;border-radius:2px;background:#fff;opacity:.35}
+.wave:hover .wgrip::after,.wgrip.on::after{opacity:.9}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%}
 .ph{position:absolute;top:-1px;bottom:-1px;width:3px;margin-left:-1px;background:#fff;left:0;pointer-events:none;box-shadow:0 0 10px #fffa}
 .wtag{position:absolute;top:8px;left:10px;display:flex;gap:6px;pointer-events:none}
@@ -109,7 +117,7 @@ svg{display:block}
 .cmenu .op.on{color:var(--acc);border-color:var(--acc)}
 </style>
 <section class="wave" id="wave">
-  <canvas id="wc"></canvas>
+  <canvas id="wc"></canvas><div class="wgrip" id="wgrip" title="Arraste para deixar o gráfico mais fino ou mais alto; duplo clique volta ao normal"></div>
   <div class="wtag hidden" id="wtag"><span>I</span></div>
   <div class="wempty" id="wempty"><div><b>Solte um MP3 ou WAV aqui</b><br>ou toque aqui para escolher a música</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Escolher ou soltar música"></div>
   <button class="loopb" id="loop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
@@ -712,6 +720,29 @@ function drawWave() {
   g.fillStyle = '#30d158'; g.fillRect(0, h - 3 * dpr, px, 2 * dpr);
 }
 new ResizeObserver(() => { peaks = null; drawWave(); }).observe($('wave'));
+/* altura do gráfico: arrastar a borda de baixo ou girar a roda em cima dele */
+function waveSize(h) {
+  const max = Math.max(80, Math.min(420, innerHeight * .55));
+  if (h !== undefined) prefs.waveH = h === null ? null : Math.round(Math.max(36, Math.min(max, h)));
+  $('wave').style.height = prefs.waveH ? Math.min(max, prefs.waveH) + 'px' : '';
+  $('wave').style.flex = prefs.waveH ? 'none' : '';
+}
+waveSize(); addEventListener('resize', () => waveSize());
+let wgD = null, wgT;
+const wg = $('wgrip'), waveH = () => $('wave').getBoundingClientRect().height;
+wg.addEventListener('pointerdown', e => {
+  e.stopPropagation(); if (e.button !== 0) return; e.preventDefault(); // não pula a música
+  wgD = { id: e.pointerId, y: e.clientY, h: waveH() }; wg.classList.add('on'); wg.setPointerCapture(e.pointerId);
+});
+wg.addEventListener('pointermove', e => { e.stopPropagation(); if (wgD && e.pointerId === wgD.id && e.clientY !== wgD.y) waveSize(wgD.h + e.clientY - wgD.y); });
+for (const n of ['pointerup', 'pointercancel']) wg.addEventListener(n, e => { e.stopPropagation(); if (!wgD) return; wgD = null; wg.classList.remove('on'); savePrefs(); });
+wg.addEventListener('click', e => e.stopPropagation());
+wg.addEventListener('dblclick', e => { e.stopPropagation(); waveSize(null); savePrefs(); });
+$('wave').addEventListener('wheel', e => {
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault(); const px = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1)));
+  waveSize(waveH() - px * .08); clearTimeout(wgT); wgT = setTimeout(savePrefs, 300);
+}, { passive: false });
 
 /* ---------- mixer ---------- */
 const thumbPos = v => `bottom:calc((100% - var(--h)) * ${Math.max(0, Math.min(120, v)) / 120})`;
@@ -874,10 +905,39 @@ function renderSet() {
       <span class="nm">${cur && cur.meta.id === s.id ? '<i>▷ </i>' : ''}${esc(s.name)} <span style="color:var(--mute)">${fmt(s.dur)}</span></span>${s.artist ? `<span class="ar">${esc(s.artist)}</span>` : ''}
       <span class="pic" data-pic="${esc(s.id)}" role="button" aria-label="Trocar a foto de ${esc(s.name)}">Trocar foto</span>
       <span class="arr${prefs.next ? '' : ' off'}" aria-hidden="true">${arrow}</span>
-      <span class="del" data-del="${esc(s.id)}" role="button" aria-label="Remover ${esc(s.name)}">×</span></button>`).join('')
+      <span class="del" data-del="${esc(s.id)}" role="button" aria-label="Remover ${esc(s.name)}">×</span><span class="gw"><span class="grip" title="Arraste para aumentar ou diminuir; duplo clique volta ao normal"></span></span></button>`).join('')
     + (songs.length < MAX ? `<label class="newc" id="newCard" style="display:grid;place-items:center;text-align:center;position:relative;cursor:pointer">+ Música<br>${songs.length} de ${MAX}<input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Adicionar música"></label>` : `<button class="newc" disabled>Repertório cheio<br>${MAX} de ${MAX}</button>`);
   $('set').classList.toggle('editing', editing);
 }
+/* tamanho das miniaturas: arrastar o cantinho ou girar a roda em cima delas */
+const cardMax = () => Math.max(120, Math.min(340, innerWidth - 40, innerHeight * .6));
+function cardSize(w) {
+  if (w !== undefined) prefs.cardW = w === null ? null : Math.round(Math.max(80, Math.min(cardMax(), w)));
+  const el = $('set'), on = !!prefs.cardW;
+  el.classList.toggle('sized', on);
+  if (on) el.style.setProperty('--cw', Math.min(cardMax(), prefs.cardW) + 'px'); else el.style.removeProperty('--cw');
+}
+cardSize(); addEventListener('resize', () => cardSize());
+let gripD = null, gripT, gripEnd = 0;
+const cardW = () => { const c = $('set').querySelector('.card'); return c ? c.getBoundingClientRect().width : 150; };
+$('set').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !e.target.closest('.grip')) return;
+  e.preventDefault(); gripD = { id: e.pointerId, x: e.clientX, y: e.clientY, w: cardW() }; $('set').setPointerCapture(e.pointerId);
+});
+$('set').addEventListener('pointermove', e => {
+  if (!gripD || e.pointerId !== gripD.id) return;
+  const dx = e.clientX - gripD.x, dy = (e.clientY - gripD.y) * 1.5;
+  if (dx || dy) cardSize(gripD.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy));
+});
+for (const n of ['pointerup', 'pointercancel']) $('set').addEventListener(n, () => { if (!gripD) return; gripD = null; gripEnd = Date.now(); savePrefs(); });
+// soltar o cantinho não pode abrir a música
+$('set').addEventListener('click', e => { if (e.target.closest('.grip') || Date.now() - gripEnd < 80) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+$('set').addEventListener('dblclick', () => { if (Date.now() - gripEnd < 400) { cardSize(null); savePrefs(); } });
+$('set').addEventListener('wheel', e => { // Shift + roda (ou touchpad de lado) continua rolando a lista
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.target.closest('.card')) return;
+  e.preventDefault(); const px = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1)));
+  cardSize((prefs.cardW || cardW()) - px * .12); clearTimeout(gripT); gripT = setTimeout(savePrefs, 300);
+}, { passive: false });
 $('edit').onclick = () => { editing = !editing; $('edit').classList.toggle('on', editing); renderSet(); if (editing) toast('Toque na capa para trocar a foto do cantor ou banda.'); };
 let picFor = null;
 $('picFile').onchange = async e => {
