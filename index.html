@@ -230,6 +230,7 @@ svg{display:block}
     <div id="mstrip" style="display:flex"></div>
   </div>
 </main>
+<div class="mgrip hidden" id="mgrip" title="Arraste para deixar os faders mais curtos ou mais altos; duplo clique volta ao normal"></div>
 
 <style>
 .marq{overflow:hidden;white-space:nowrap;background:#0e0e0f;border-top:1px solid #1a1a1c;padding:7px 0;font-size:13px;font-weight:500;color:#c7c7cc}
@@ -272,6 +273,23 @@ svg{display:block}
  .tb{height:50px}.tb.sm{flex:1 1 0}
  .strip{flex:0 0 68px}.fd{width:46px}.tools{width:62px}.tools button{width:46px}.strip.master{flex-basis:80px}
 }
+.sgrip{position:absolute;top:0;bottom:0;right:0;width:10px;cursor:ew-resize;touch-action:none;z-index:2}
+.sgrip::after{content:"";position:absolute;right:1px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:#fff;opacity:.16}
+.strip:hover .sgrip::after,.sgrip.on::after{opacity:.8}
+.mgrip{position:relative;flex:none;height:14px;background:#0e0e0f;cursor:ns-resize;touch-action:none}
+.mgrip::after{content:"";position:absolute;left:50%;top:5px;width:54px;height:4px;margin-left:-27px;border-radius:2px;background:#fff;opacity:.35}
+.mgrip:hover::after,.mgrip.on::after{opacity:.9}.mgrip.hidden{display:none}
+.mix.wsz .strips .strip{flex:0 0 var(--sw);max-width:none}
+.mix.wsz .strips .fd{width:clamp(34px,calc(var(--sw) - 34px),150px)}
+.mix.wsz .strips .sbtns{justify-content:center;gap:4px;padding:0 4px}
+.mix.wsz .strips .sbtns button{--b:clamp(20px,calc((var(--sw) - 20px)/3),36px);width:var(--b);height:var(--b);flex:none}
+.mix.wsz .strips .tn{box-sizing:border-box;max-width:calc(100% - 12px)}
+.mix.wsz .strips .sbtns .tdel{margin-right:0}
+.strip.master .sgrip{right:auto;left:0}.strip.master .sgrip::after{right:auto;left:1px}
+.mix.msz #mstrip .strip.master{flex:0 0 var(--mw);width:var(--mw);max-width:none}
+.mix.msz #mstrip .fd{width:clamp(34px,calc(var(--mw) - 44px),170px)}
+.mix.hsz{flex:none;min-height:0}.mix.hsz .fz{min-height:60px}
+.mix.hsz .tools{overflow-y:auto;scrollbar-width:thin}.mix.hsz .tools button{min-height:32px}
 @media (max-height:600px){.set{padding-bottom:6px}.card{flex-basis:110px}.nm{font-size:12px}.mix{min-height:240px}.fz{min-height:110px}}
 </style>
 <footer class="foot">
@@ -755,10 +773,17 @@ function strip(t, i) {
       <div class="db" id="d${i}">${dbText(t.vol)}</div>
       <div class="tn${cur ? ' ren' : ''}"${cur ? ` data-ren="${i}" role="button" title="Tocar para renomear" aria-label="Renomear a faixa ${esc(t.name)}"` : ''}><i style="background:${t.color};color:${t.color}"></i>${esc(t.name)}${cur ? ' <u>✎</u>' : ''}</div>
       ${cur ? `<button class="dl" data-dl="${i}" aria-label="Baixar a faixa ${esc(t.name)} em MP3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>MP3</button>` : ''}
+      ${cur ? `<span class="sgrip" data-sg="${i}" title="Arraste para afinar ou alargar os faders; duplo clique volta ao normal"></span>` : ''}
     </div>`;
 }
+function mixSize() {
+  const el = document.querySelector('.mix'), w = prefs.stripW, h = cur && prefs.mixH;
+  el.classList.toggle('wsz', !!w); el.style.setProperty('--sw', (w || 100) + 'px');
+  el.classList.toggle('msz', !!prefs.masterW); el.style.setProperty('--mw', (prefs.masterW || 130) + 'px');
+  el.classList.toggle('hsz', !!h); el.style.height = h ? h + 'px' : '';
+}
 function buildMixer() {
-  document.querySelector('.mix .side').classList.toggle('hidden', !cur);
+  document.querySelector('.mix .side').classList.toggle('hidden', !cur); $('mgrip').classList.toggle('hidden', !cur); mixSize();
   if (!cur) { // sem áudio no sistema: sem faders
     $('strips').innerHTML = `<div class="mixEmpty"><div><b>Nenhuma música aberta</b><br>Escolha uma música do repertório ou toque aqui para adicionar um MP3 ou WAV</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Adicionar música"></div>`;
     $('mstrip').innerHTML = ''; applyMix(); return;
@@ -769,6 +794,7 @@ function buildMixer() {
       <div class="fz">${fd('fM', masterVol, 'Master')}<div class="meter"><b id="mtM"></b></div><div class="meter"><b id="mtM2"></b></div></div>
       <div class="db" id="dM">${dbText(masterVol)}</div>
       <div class="tn">Master</div>
+      <span class="sgrip" data-sg="M" title="Arraste para afinar ou alargar o Master; duplo clique volta ao normal"></span>
     </div>`;
   applyMix();
 }
@@ -814,6 +840,28 @@ mixEl.addEventListener('pointermove', e => {
 const endDrag = e => { if (drag && e.pointerId === drag.id) { drag.el.classList.remove('drag'); drag = null; } };
 mixEl.addEventListener('pointerup', endDrag);
 mixEl.addEventListener('pointercancel', endDrag);
+/* tamanho dos faders: borda direita da coluna = largura (todas juntas); barra embaixo do mixer = altura */
+let mzD = null;
+mixEl.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.sgrip'); if (!g || e.button !== 0) return;
+  e.preventDefault(); const r = g.parentElement.getBoundingClientRect(), M = g.dataset.sg === 'M';
+  // a borda puxada acompanha o mouse: as colunas à esquerda crescem junto
+  mzD = { id: e.pointerId, g, x: e.clientX, w: r.width, key: M ? 'masterW' : 'stripW', n: M ? -1 : +g.dataset.sg + 1 }; // o Master cresce para a esquerda
+  g.classList.add('on'); g.setPointerCapture(e.pointerId);
+});
+$('mgrip').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; e.preventDefault(); const g = $('mgrip');
+  mzD = { id: e.pointerId, g, y: e.clientY + scrollY, h: mixEl.getBoundingClientRect().height }; g.classList.add('on'); g.setPointerCapture(e.pointerId);
+});
+addEventListener('pointermove', e => {
+  if (!mzD || e.pointerId !== mzD.id) return;
+  if (mzD.w) { if (e.clientX !== mzD.x) prefs[mzD.key] = Math.round(Math.max(84, Math.min(260, mzD.w + (e.clientX - mzD.x) / mzD.n))); }
+  else if (e.clientY + scrollY !== mzD.y) prefs.mixH = Math.round(Math.max(270, Math.min(900, mzD.h + e.clientY + scrollY - mzD.y)));
+  mixSize();
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!mzD || e.pointerId !== mzD.id) return; mzD.g.classList.remove('on'); mzD = null; savePrefs(); });
+mixEl.addEventListener('dblclick', e => { const g = e.target.closest('.sgrip'); if (g) { prefs[g.dataset.sg === 'M' ? 'masterW' : 'stripW'] = null; mixSize(); savePrefs(); } });
+$('mgrip').addEventListener('dblclick', () => { prefs.mixH = null; mixSize(); savePrefs(); });
 mixEl.addEventListener('dblclick', e => { const el = fdAt(e); if (el) setVol(el, 100); });
 mixEl.addEventListener('keydown', e => {
   const el = e.target.closest('.fd'); if (!el) return;
@@ -1943,6 +1991,7 @@ function setBeat(fn) { if (!cur) return; const b = cur.meta.beat || { v: BEAT_V,
   if (b.beats) { b.t0 = b.beats[b.down || 0] ?? b.t0; delete b.beats; delete b.down; } // ajuste manual: vira grade fixa
   fn(b); b.manual = true; cur.meta.beat = b; putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
 $('tclick').onclick = () => { prefs.click = !prefs.click; savePrefs(); ui(); if (prefs.click && cur) beatFor(cur); toast(prefs.click ? 'Click ligado.' : 'Click desligado.'); };
+$('clkVol').addEventListener('wheel', e => { e.preventDefault(); const el = $('clkVol'); el.value = +el.value - Math.sign(e.deltaY) * 5; el.dispatchEvent(new Event('input')); }, { passive: false });
 $('clkVol').oninput = e => { prefs.clickVol = +e.target.value; savePrefs(); if (clickBus) clickBus.gain.value = clickGain(); };
 $('clkMinus').onclick = () => setBeat(b => { b.bpm = Math.max(30, Math.round(b.bpm) - 1); });
 $('clkPlus').onclick = () => setBeat(b => { b.bpm = Math.min(260, Math.round(b.bpm) + 1); });
