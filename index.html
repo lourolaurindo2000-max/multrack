@@ -198,15 +198,15 @@ svg{display:block}
 <section class="clk hidden" id="clickBar" aria-label="Click (metrônomo)">
   <span class="lb">CLICK</span>
   <label class="vol">VOL <input type="range" id="clkVol" min="0" max="100" step="1" aria-label="Volume do click"></label>
-  <button id="clkMinus" aria-label="Diminuir o andamento">−</button>
-  <div class="bpm" id="clkBpm">–<small>BPM</small></div>
-  <button id="clkPlus" aria-label="Aumentar o andamento">+</button>
-  <button id="clkTap" aria-label="Bater o andamento">TAP</button>
-  <button id="clkHalf" aria-label="Metade do andamento">½</button>
-  <button id="clkDbl" aria-label="Dobro do andamento">×2</button>
-  <button id="clkMeter" aria-label="Compasso">4/4</button>
-  <button id="clkAuto" aria-label="Andamento automático">AUTO</button>
+  <span class="cg"><button id="clkMinus" aria-label="Diminuir o andamento">−</button><div class="bpm" id="clkBpm">–<small>BPM</small></div><button id="clkPlus" aria-label="Aumentar o andamento">+</button></span>
+  <span class="cg"><button id="clkHalf" title="Metade do andamento">½</button><button id="clkDbl" title="Dobro do andamento">×2</button></span>
+  <span class="cg cnt4" id="clkCount" role="group" aria-label="Contagem do compasso"><button data-m="2">1-2</button><button data-m="3">1-2-3</button><button data-m="4">1-2-3-4</button><button data-m="6" title="Contar até 6">1…6</button></span>
+  <button id="clkOne" title="Aperte bem na hora do tempo 1 da música">É O 1</button>
+  <span class="cg"><button id="clkEarly" title="Click 10 ms mais cedo" aria-label="Click mais cedo">◀</button><button id="clkLate" title="Click 10 ms mais tarde" aria-label="Click mais tarde">▶</button></span>
+  <button id="clkTap" title="Bata no ritmo da música, 4 vezes ou mais">TAP</button>
+  <button id="clkAuto" title="Descobrir o andamento de novo">AUTO</button>
   <div class="dots" id="clkDots"></div>
+  <div class="ckg" id="ckGrip" title="Arraste para aumentar ou diminuir o metrônomo; duplo clique volta ao normal"></div>
 </section>
 <section class="ly hidden" id="ly" aria-label="Cifra e letra da música">
   <div class="lyh"><b id="lyNow" title="Acorde de agora">–</b><span id="lyOff"><button id="lyEarly" title="Adiantar a letra" aria-label="Adiantar a letra">◀ letra</button><button id="lyLate" title="Atrasar a letra" aria-label="Atrasar a letra">letra ▶</button></span><button id="lySm" aria-label="Diminuir a letra">A−</button><button id="lyBg" aria-label="Aumentar a letra">A+</button><button id="lyEdit">Letra</button><button id="lyX" aria-label="Fechar a cifra">×</button></div>
@@ -311,10 +311,23 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 .art{border-radius:7px;border-color:#19191a}.card.cur .art{border-color:var(--blu);box-shadow:0 0 0 1px var(--blu)}
 .card{background:none;box-shadow:none}.nm i{color:var(--blu)}
 .newc{background:#ffffff08;border-color:#5a5a5f;box-shadow:none}
-.wave{background:#1d1e21;border-color:#121213}
+.wave{background:#1d1e21;border-color:#121213;flex:none}
+.clk{flex:none}
 .loopb{background:#3a3a3e;border-color:#19191a}.loopb.on{color:#241c00;background:#e3bd3a;border-color:#6b5a10;box-shadow:none}
 .wtag span{background:#1d1e21}
-.clk{background:#343437}.clk .lb{color:#c9a5ff}.clk input[type=range]{accent-color:#a56eff}
+.clk{position:relative;zoom:var(--ck,1);gap:8px 10px;padding:8px 12px 14px;background:linear-gradient(#3e3e42,#323235);border-bottom:1px solid #161617;box-shadow:inset 0 1px 0 #ffffff12}
+.clk .cg{display:inline-flex;align-items:stretch}.clk .cg>*{border-radius:0;margin:0 0 0 -1px}.clk .cg>:first-child{border-radius:8px 0 0 8px;margin:0}.clk .cg>:last-child{border-radius:0 8px 8px 0}
+.clk button{color:#ececee;font-size:13px;padding:0 11px}.clk button:active{background:#38383b}
+.clk .bpm{box-sizing:border-box;height:38px;min-width:96px;line-height:36px;font-weight:500;color:#d3e9fb;background:linear-gradient(#17191c,#0f1113);border:1px solid #0a0a0b;box-shadow:inset 0 1px 5px #000}
+.clk .bpm small{color:#7f9bb0}
+.clk .cnt4 .on{background:linear-gradient(#a877f7,#7f4fd6);border-color:#4a2a86;color:#fff}
+#clkOne{color:#ffe066}
+.clk .dots{display:flex;gap:6px;margin-left:auto}
+.clk .dots i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 14px/1 inherit;font-family:inherit;font-style:normal;color:#77777d;background:#17181a;border:1px solid #0a0a0b;box-shadow:inset 0 1px 4px #000}
+.clk .dots i.on{color:#fff;background:linear-gradient(#a877f7,#7f4fd6);box-shadow:0 0 10px #a877f788}.clk .dots i.acc.on{color:#2a2100;background:linear-gradient(#ffe066,#e5bd22);box-shadow:0 0 12px #ffe06699}
+.ckg{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;touch-action:none}
+.ckg::after{content:"";position:absolute;left:50%;bottom:3px;width:54px;height:4px;margin-left:-27px;border-radius:2px;background:#fff;opacity:.35}
+.ckg:hover::after,.ckg.on::after{opacity:.9}.clk .lb{color:#c9a5ff}.clk input[type=range]{accent-color:#a56eff}
 .mix,.mgrip{background:#2d2d30}
 .strip{background:linear-gradient(90deg,#404044,#3a3a3e);border-right:1px solid #1c1c1e;box-shadow:inset 1px 0 0 #ffffff0f}
 .strip.master{background:linear-gradient(90deg,#48484d,#404045)}
@@ -1892,101 +1905,118 @@ for (const n of ['pointerup', 'pointercancel']) $('ly').addEventListener(n, () =
 addEventListener('resize', lyPlace); lyPlace();
 
 /* ---------- click (metrônomo) com andamento automático ---------- */
-const BEAT_V = 2;
-async function detectBeat(tracks, token) {
-  const dr = tracks.filter(t => roleOf(t) === 'Bateria').map(t => t.buf);
-  const orig = tracks.filter(t => roleOf(t) === 'Original').map(t => t.buf);
-  const src = dr.length ? dr : orig.length ? orig : tracks.map(t => t.buf);
-  const DEC = 4, FS = SR / DEC, N = 1024, HOP = 256, fr = FS / HOP;
-  const x = monoOf(src, DEC);
-  const frames = Math.max(0, Math.floor((x.length - N) / HOP) + 1);
-  if (frames < fr * 8) return null;
-  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
-  const re = new Float32Array(N), im = new Float32Array(N), prev = new Float32Array(N / 2), on = new Float32Array(frames), onLo = new Float32Array(frames);
-  const KLO = Math.round(1500 / (FS / N));
-  for (let f = 0; f < frames; f++) {
-    if (f % 500 === 0) { await new Promise(r => setTimeout(r, 0)); if (token !== beatTok) return undefined; }
-    const o = f * HOP; for (let i = 0; i < N; i++) { re[i] = x[o + i] * win[i]; im[i] = 0; }
-    fft(re, im); let fl = 0;
-    let flo = 0;
-    for (let k = 1; k < N / 2; k++) { const m = Math.log1p(10 * Math.hypot(re[k], im[k])); const d = m - prev[k]; if (d > 0) { fl += d; if (k <= KLO) flo += d; } prev[k] = m; }
-    on[f] = fl; onLo[f] = flo;
-  }
-  // tira a média local (fica só o "ataque" das batidas)
-  const A = Math.round(fr * 0.5), o2 = new Float32Array(frames); let acc = 0;
-  for (let f = 0; f < frames; f++) { acc += on[f]; if (f >= 2 * A) acc -= on[f - 2 * A]; const mean = acc / Math.min(f + 1, 2 * A); o2[f] = Math.max(0, on[Math.max(0, f - A)] - mean); }
-  const od = o2.slice(A); const n = od.length;
-  const odLo = new Float32Array(n); { let ac = 0; for (let f = 0; f < frames; f++) { ac += onLo[f]; if (f >= 2 * A) ac -= onLo[f - 2 * A]; const mn = ac / Math.min(f + 1, 2 * A); if (f - A >= 0 && f - A < n) odLo[f - A] = Math.max(0, onLo[f - A] - mn); } }
-  { let m = 0, v = 0; for (let i = 0; i < n; i++) m += od[i]; m /= n || 1; for (let i = 0; i < n; i++) v += (od[i] - m) ** 2; const sd = Math.sqrt(v / (n || 1)) || 1; for (let i = 0; i < n; i++) od[i] /= sd; }
-  // andamento: testa cada período (60–190 BPM) em trechos de 8 s e vê qual grade cai em cima dos ataques
-  const lo = fr * 60 / 190, hi = fr * 60 / 60, WIN = Math.round(fr * 4);
-  let omean = 0; for (let i = 0; i < n; i++) omean += od[i]; omean = omean / n || 1e-9;
-  const at = (q) => { const i = Math.round(q); let m = 0; for (let j = i - 2; j <= i + 2; j++) if (j >= 0 && j < n && od[j] > m) m = od[j]; return m; };
-  const gridScore = L => {
-    let tot = 0, cnt = 0;
-    for (let w0 = 0; w0 + WIN <= n || (w0 === 0 && n > 0); w0 += WIN) {
-      const w1 = Math.min(n, w0 + WIN); let bestW = 0;
-      for (let ph = 0; ph < L; ph += 1) { let sm = 0, k = 0; for (let q = w0 + ph; q < w1; q += L) { sm += at(q); k++; } if (k && sm / k > bestW) bestW = sm / k; }
-      tot += bestW; cnt++;
-      if (w1 >= n) break;
+const BEAT_V = 3;
+/* 1) ataques a cada ~10 ms; 2) andamento; 3) segue as batidas; 4) se a banda gravou com metrônomo, trava numa grade exata,
+   senão acompanha a variação sem tremer; 5) acha o 1º tempo pela troca de acorde, bumbo e caixa. hint = andamento batido no TAP */
+async function detectBeat(tracks, token, hint) {
+  const by = re => tracks.filter(t => re.test(roleOf(t))).map(t => t.buf), notVox = tracks.filter(t => !/voz|vocal|coral|guia|original|click/i.test(roleOf(t))).map(t => t.buf);
+  const dr = by(/bateria|percuss/i), orig = by(/^original$/i), all = notVox.length ? notVox : orig.length ? orig : tracks.map(t => t.buf);
+  const FS = SR / 4, N = 512, HOP = 110, fr = FS / HOP, H = N / 2, rest = async () => { await new Promise(r => setTimeout(r, 0)); return token !== beatTok; };
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  const re = new Float32Array(N), im = new Float32Array(N), full = monoOf(all, 4);
+  const env = async x => { // ataque total, grave (bumbo) e agudo (caixa)
+    const n = Math.max(0, Math.floor((x.length - N) / HOP) + 1), E = [0, 1, 2].map(() => new Float32Array(n)), prev = new Float32Array(H);
+    for (let f = 0; f < n; f++) {
+      if (f % 1500 === 0 && await rest()) return null;
+      const o = f * HOP; for (let i = 0; i < N; i++) { re[i] = x[o + i] * win[i]; im[i] = 0; }
+      fft(re, im); let a = 0, b = 0, c = 0;
+      for (let k = 1; k < H; k++) { const m = Math.log1p(10 * Math.hypot(re[k], im[k])), d = m - prev[k]; prev[k] = m; if (d > 0) { if (k <= 7) a += d; else if (k < 70) b += d; else c += d; } }
+      if (f) { E[1][f] = a; E[2][f] = c; E[0][f] = a * 4 + b + c; }
     }
-    return cnt ? tot / cnt / omean : 0;
+    const A = Math.round(fr * .4);
+    return E.map(e => { // tira a média do entorno e normaliza
+      const o = new Float32Array(n), cs = new Float64Array(n + 1); for (let i = 0; i < n; i++) cs[i + 1] = cs[i] + e[i];
+      let v = 0; for (let i = 0; i < n; i++) { const p = Math.max(0, i - A), q = Math.min(n, i + A); o[i] = Math.max(0, e[i] - (cs[q] - cs[p]) / (q - p)); v += o[i] * o[i]; }
+      const sd = Math.sqrt(v / (n || 1)) || 1; for (let i = 0; i < n; i++) o[i] = Math.min(6, o[i] / sd); return o;
+    });
   };
-  if (frames % 1 === 0) await new Promise(r => setTimeout(r, 0));
-  const cand = []; for (let L = lo; L <= hi; L += 0.05) cand.push([L, gridScore(L)]);
-  if (token !== beatTok) return undefined;
-  let bi = 0; cand.forEach((c, k) => { const bpm = 60 * fr / c[0], w = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 110) / 1.2, 2)); if (c[1] * w > cand[bi][1] * Math.exp(-0.5 * Math.pow(Math.log2(60 * fr / cand[bi][0] / 110) / 1.2, 2))) bi = k; });
-  let P = cand[bi][0];
-  const scoreNear = L => { let m = 0; for (const c of cand) if (Math.abs(c[0] - L) <= 0.5) m = Math.max(m, c[1]); return m; };
-  // se a metade do período também acerta os ataques (bumbo a cada 2 tempos), o pulso real é o mais rápido
-  // força no meio do tempo, comparada com a da batida (por trechos, com a melhor fase de cada um)
-  const midRatio = L => {
-    let on = 0, mid = 0;
-    for (let w0 = 0; w0 < n; w0 += WIN) {
-      const w1 = Math.min(n, w0 + WIN); let bp = 0, bs = -1;
-      for (let ph = 0; ph < L; ph++) { let sm = 0; for (let q = w0 + ph; q < w1; q += L) sm += at(q); if (sm > bs) { bs = sm; bp = ph; } }
-      const atLo = q => { const i = Math.round(q); let m = 0; for (let j = i - 2; j <= i + 2; j++) if (j >= 0 && j < n && odLo[j] > m) m = odLo[j]; return m; };
-      for (let q = w0 + bp; q < w1; q += L) { on += atLo(q); mid += atLo(q + L / 2); }
-    }
-    return on ? mid / on : 0;
+  let E = await env(full); if (!E) return undefined;
+  const n = E[0].length; if (n < fr * 8) return null;
+  if (dr.length) { const D = await env(monoOf(dr, 4)); if (!D) return undefined; E = E.map((e, k) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (D[k][i] || 0) + e[i] * .35; return o; }); }
+  const [on, lo, hi] = E, at = (e, q) => { const i = Math.floor(q), w = q - i; return i < 0 || i + 1 >= n ? 0 : e[i] * (1 - w) + e[i + 1] * w; };
+  // andamento: a música parecida com ela mesma 1, 2, 3, 4… batidas depois
+  const maxL = Math.ceil(fr * 60 / 50 * 4) + 4, alt = new Float32Array(n); for (let i = 0; i < n; i++) alt[i] = lo[i] - hi[i];
+  const acf = e => { const s = new Float32Array(n); for (let i = 0; i < n; i++) s[i] = (e[Math.max(0, i - 1)] + 2 * e[i] + e[Math.min(n - 1, i + 1)]) / 4; let m = 0; for (const v of s) m += v; m /= n; const R = new Float32Array(maxL + 1); let r0 = 0; for (let i = 0; i < n; i++) { s[i] -= m; r0 += s[i] * s[i]; } for (let L = 1; L <= maxL; L++) { let a = 0; for (let i = L; i < n; i++) a += s[i] * s[i - L]; R[L] = a / (r0 || 1) * n / (n - L); } return R; };
+  const R = acf(on), Ra = acf(alt); if (await rest()) return undefined;
+  const pk = (r, q) => { let m = -1; const w = Math.max(1, q * .012); for (let i = Math.floor(q - w); i <= Math.ceil(q + w); i++) if (i > 0 && i <= maxL && r[i] > m) m = r[i]; return m; };
+  const score = P => { const bpm = 60 * fr / P, z = Math.log2(bpm / 105); return (pk(R, P) + pk(R, 2 * P) * 1.2 + pk(R, 3 * P) * .6 + pk(R, 4 * P) * 1.2) / 4 + .22 * Math.max(-.6, Math.min(.6, pk(Ra, 2 * P) - at(Ra, P))) - .16 * z * z; };
+  let P = 0, best = -9; const c0 = hint ? hint * .94 : 58, c1 = hint ? hint * 1.06 : 185;
+  for (let L = fr * 60 / c1; L <= fr * 60 / c0; L += .1) { const v = score(L); if (v > best) { best = v; P = L; } }
+  // período fino, usando repetições mais longas
+  { let bv = -9, bp = P; for (let L = P * .975; L <= P * 1.025; L += .02) { const v = at(R, L) + at(R, 2 * L) + at(R, 4 * L); if (v > bv) { bv = v; bp = L; } } P = bp; }
+  const track = P => { // batida por batida
+    const C = new Float32Array(n), from = new Int32Array(n).fill(-1), a = Math.round(P * .7), b = Math.round(P * 1.4), pen = []; for (let d = a; d <= b; d++) { const l = Math.log(d / P); pen[d] = 160 * l * l; }
+    for (let t = 0; t < n; t++) { let bv = -1e9, bi = -1; for (let d = a; d <= b && d <= t; d++) { const v = C[t - d] - pen[d]; if (v > bv) { bv = v; bi = t - d; } } const s = (on[t] * 2 + (on[t - 1] || 0) + (on[t + 1] || 0)) / 4; C[t] = s + (bi >= 0 && bv > 0 ? bv : 0); if (bv > 0) from[t] = bi; }
+    let end = n - 1; for (let t = Math.max(0, Math.floor(n - P)); t < n; t++) if (C[t] > C[end]) end = t;
+    const o = []; for (let t = end; t >= 0; t = from[t]) o.unshift(t); return o;
   };
-  // traz para a faixa comum (70–140 BPM) mantendo as batidas
-  const near = L => { let m = L, ms = -1; for (const c of cand) if (Math.abs(c[0] - L) <= 0.6 && c[1] > ms) { ms = c[1]; m = c[0]; } return m; };
-  while (60 * fr / P >= 140 && P * 2 <= hi) P = near(P * 2);
-  while (60 * fr / P < 70 && P / 2 >= lo) P = near(P / 2);
-  // graves fortes também no meio do tempo (bumbo e caixa): o pulso real é o dobro
-  if (60 * fr / P < 100 && P / 2 >= lo && midRatio(P) > 0.6) P = near(P / 2);
-  // segue batida por batida (programação dinâmica): acompanha a banda quando acelera ou segura
-  const ALPHA = 100, C = new Float32Array(n), from = new Int32Array(n).fill(-1);
-  for (let t = 0; t < n; t++) {
-    let bv = 0, bi = -1;
-    for (let tau = Math.max(0, Math.floor(t - 2 * P)); tau <= t - Math.round(P / 2); tau++) {
-      const lg = Math.log((t - tau) / P), v = C[tau] - ALPHA * lg * lg;
-      if (bi < 0 || v > bv) { bv = v; bi = tau; }
-    }
-    C[t] = od[t] + (bi >= 0 ? Math.max(0, bv) : 0); from[t] = bv > 0 ? bi : -1;
+  const raw = track(P); if (raw.length < 8) return null; if (await rest()) return undefined;
+   // pico exato de cada ataque
+  const pos = raw.map(t => { let p = t; for (let i = Math.max(1, t - 3); i <= Math.min(n - 2, t + 3); i++) if (on[i] > on[p]) p = i; const a = on[p - 1] || 0, b = on[p], c = on[p + 1] || 0, q = a - 2 * b + c; return p + (q < 0 ? Math.max(-.5, Math.min(.5, (a - c) / (2 * q))) : 0); });
+  const wt = pos.map(p => .05 + Math.min(3, at(on, p)));
+  const line = (I, X, W) => { let s = 0, a = 0, b = 0, c = 0, d = 0; for (let i = 0; i < I.length; i++) { s += W[i]; a += W[i] * I[i]; b += W[i] * X[i]; } a /= s; b /= s; for (let i = 0; i < I.length; i++) { c += W[i] * (I[i] - a) * (X[i] - b); d += W[i] * (I[i] - a) ** 2; } const k = d ? c / d : P; return [k, b - k * a]; };
+  const idx = pos.map((_, i) => i), robust = (I, X, W) => { let [k, m] = line(I, X, W); for (let r = 0; r < 6; r++) { const w = I.map((v, i) => { const e = (X[i] - k * v - m) / 2.5; return W[i] / (1 + e * e); }); [k, m] = line(I, X, w); } return [k, m]; };
+  // grade exata: procura o andamento e a fase que mais acertam os ataques da música inteira
+  const sm = new Float32Array(n); for (let i = 0; i < n; i++) sm[i] = ((on[i - 2] || 0) + 2 * (on[i - 1] || 0) + 3 * on[i] + 2 * (on[i + 1] || 0) + (on[i + 2] || 0)) / 9;
+  const hit = (k, m) => { let s = 0, c = 0; for (let q = m - Math.floor(m / k) * k; q < n - 1; q += k) { s += at(sm, q); c++; } return s / c; };
+  const med = pos.slice(1).map((p, i) => p - pos[i]).sort((a, b) => a - b), P1 = med[med.length >> 1];
+  let gk = 0, gm = 0, gv = -1; const mid = n / 2;
+  for (const c of Math.abs(P - P1) / P > .008 ? [P, P1] : [P]) for (let k = c * .985; k <= c * 1.015; k += k * k / n * .05) for (let j = 0; j < k; j += 2) { const v = hit(k, mid + j); if (v > gv) { gv = v; gk = k; gm = mid + j; } }
+  if (await rest()) return undefined;
+  for (const st of [.6, .25, .08]) for (let a = -4; a <= 4; a++) { const k0 = gk, m0 = gm; for (let b = -4; b <= 4; b++) { const k = k0 + a * st * k0 / n, m = m0 + b * st, v = hit(k, m); if (v > gv) { gv = v; gk = k; gm = m; } } }
+  const bpm0 = 60 * fr / gk, near = [Math.round(bpm0), Math.round(bpm0 * 2) / 2]; // gravação em estúdio costuma usar andamento redondo
+  for (const r of near) if (Math.abs(r - bpm0) < .12) { let v1 = -1, m1 = gm; const k = 60 * fr / r; for (let b = -3; b <= 3; b += .1) { const v = hit(k, gm + b); if (v > v1) { v1 = v; m1 = gm + b; } } if (v1 >= gv * .97) { gk = k; gm = m1; break; } }
+  // a grade serve se as batidas seguidas uma a uma caem em cima dela (no tempo ou no contratempo) em quase todos os trechos
+  let good = 0, tot = 0;
+  for (let a = 0; a + 12 <= pos.length; a += 12) {
+    const e = [], h = []; for (let i = a; i < a + 12; i++) if (at(on, pos[i]) > .5) { const u = (pos[i] - gm) / gk, r = u - Math.round(u), g = u - .5 - Math.round(u - .5); e.push(Math.abs(r) * gk); h.push(Math.abs(g) * gk); }
+    if (e.length < 6) continue; e.sort((x, y) => x - y); h.sort((x, y) => x - y); tot++;
+    if (Math.min(e[e.length >> 1], h[h.length >> 1]) < 2.5) good++;
   }
-  let end = n - 1, em = -Infinity; for (let t = Math.max(0, Math.floor(n - P)); t < n; t++) if (C[t] > em) { em = C[t]; end = t; }
-  const bf = []; for (let t = end; t >= 0; t = from[t]) bf.unshift(t);
-  // completa o início (antes da primeira batida encontrada) no mesmo andamento
-  while (bf.length && bf[0] - P >= 0) bf.unshift(bf[0] - P);
-  const off = (N / 2) / FS + A / fr - A / fr;
-  const beats = bf.map(f => Math.round((f * HOP / FS + off) * 1000) / 1000);
-  // 1º tempo do compasso: a batida mais forte a cada 4
-  let bb = 0, bsc = -1;
-  for (let b = 0; b < 4; b++) { let sm = 0; for (let k = b; k < bf.length; k += 4) sm += od[Math.round(bf[k])] || 0; if (sm > bsc) { bsc = sm; bb = b; } }
-  let per = P / fr;
-  if (beats.length > 8) { const d = []; for (let i = 1; i < beats.length; i++) d.push(beats[i] - beats[i - 1]); d.sort((x, y) => x - y); per = d[d.length >> 1]; }
-  return { v: BEAT_V, bpm: Math.round(600 / per) / 10, t0: beats[bb] || 0, down: bb, meter: 4, beats };
+  const fixed = tot > 0 && good / tot >= .75; let beats = [];
+  if (fixed) for (let q = gm - Math.floor(gm / gk) * gk; q < n + N / HOP; q += gk) beats.push(q);
+  else { // banda solta: reta local por 13 batidas, sem o tremido de cada ataque
+    beats = pos.map((_, i) => { const a = Math.max(0, i - 6), b = Math.min(pos.length, i + 7), I = idx.slice(a, b), [k, m] = robust(I, pos.slice(a, b), wt.slice(a, b).map((w, j) => w * Math.exp(-(((I[j] - i) / 4) ** 2)))); return k * i + m; });
+    const f = beats[Math.min(8, beats.length - 1)] - beats[0], k = f / Math.min(8, beats.length - 1); while (beats[0] - k >= 0) beats.unshift(beats[0] - k);
+  }
+   // compasso: troca de harmonia + bumbo no 1, caixa fora dele
+  const B = beats.length, CN = 4096, cr = new Float32Array(CN), ci = new Float32Array(CN), chroma = [];
+  for (let i = 0; i < B; i++) {
+    if (i % 60 === 0 && await rest()) return undefined;
+    const o = Math.round(beats[i] * HOP + H * .7), c = new Float32Array(12); for (let j = 0; j < CN; j++) { cr[j] = (full[o + j] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * j / CN)); ci[j] = 0; }
+    fft(cr, ci); for (let k = 20; k < 560; k++) { const f = k * FS / CN, p = Math.round(12 * Math.log2(f / 440)) % 12; c[(p + 12) % 12] += Math.sqrt(Math.hypot(cr[k], ci[k])) / Math.sqrt(k); }
+    let m = 0, s = 0; for (const v of c) m += v / 12; for (let j = 0; j < 12; j++) { c[j] -= m; s += c[j] * c[j]; } s = Math.sqrt(s) || 1; for (let j = 0; j < 12; j++) c[j] /= s; chroma.push(c);
+  }
+  const z = a => { const m = a.reduce((x, y) => x + y, 0) / a.length, s = Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1; return a.map(v => Math.max(-2.5, Math.min(2.5, (v - m) / s))); };
+  const peak = (e, q) => { let m = 0; for (let d = -3; d <= 3; d++) m = Math.max(m, at(e, q + d)); return m; };
+  const Hc = z(beats.map((_, i) => { if (i < 2 || i + 1 >= B) return 0; let d = 0; for (let j = 0; j < 12; j++) d += (chroma[i][j] + chroma[i + 1][j]) * (chroma[i - 1][j] + chroma[i - 2][j]); return 1 - d / 4; }));
+  const K = z(beats.map(q => peak(lo, q))), Sn = z(beats.map(q => peak(hi, q)));
+  const F = Hc.map((h, i) => h + .5 * K[i] - .35 * Sn[i]);
+  const bars = M => { // caminho mais provável; só muda o 1º tempo no meio da música com evidência forte (ex.: um compasso de 2)
+    const g = i => F[i] * (M / (M - 1)), JUMP = 14, V = [], bk = []; let v = new Array(M).fill(0); v[0] = g(0);
+    for (let i = 1; i < B; i++) { const o = [], b = []; let mx = 0; for (let s = 1; s < M; s++) if (v[s] > v[mx]) mx = s; for (let s = 0; s < M; s++) { const p = (s + M - 1) % M; let u = v[p], w = p; if (v[mx] - JUMP > u) { u = v[mx] - JUMP; w = mx; } o.push(u + (s === 0 ? g(i) : -F[i] / (M - 1))); b.push(w); } bk.push(b); v = o; }
+    let s = v.indexOf(Math.max(...v)); const val = v[s] / B, st = new Array(B); for (let i = B - 1; i >= 0; i--) { st[i] = s; if (i) s = bk[i - 1][s]; }
+    return { val, dn: st.map((x, i) => x === 0 ? i : -1).filter(i => i >= 0) };
+  };
+  const b4 = bars(4), b3 = bars(3), M = b3.val * 4 / 3 > b4.val * 1.3 ? 3 : 4, W = M === 3 ? b3 : b4;
+  // o pico do ataque aparece um pouco depois do início do som na janela de análise
+  const T = beats.map(q => Math.round((q * HOP + BEAT_SHIFT) / FS * 10000) / 10000), keep = T.findIndex(t => t >= 0);
+  const per = fixed ? gk / fr : (T[B - 1] - T[0]) / (B - 1);
+  return { v: BEAT_V, bpm: Math.round(600 / per) / 10, t0: T[W.dn[0] || 0], down: W.dn[0] || 0, dn: W.dn, meter: M, base: M, beats: T, fixed };
 }
+const BEAT_SHIFT = 332;
 let beatTok = 0;
-async function beatFor(c, force) {
+async function beatFor(c, force, tap) {
   const tok = ++beatTok; const m = c.meta;
   if (!prefs.click && !force) return clickUI();
   if (m.beat && m.beat.v === BEAT_V && !force) return clickUI();
   $('clkBpm').innerHTML = '…<small>BPM</small>';
-  let b; try { b = await detectBeat(c.tracks, tok); } catch (e) { console.warn('click', e); b = null; }
+  let b; try { b = await detectBeat(c.tracks, tok, tap && tap.bpm); } catch (e) { console.warn('click', e); b = null; }
   if (b === undefined || tok !== beatTok || cur !== c) return;
+  if (b && tap) { // a batida do TAP diz se o click fica no tempo ou no contratempo
+    const per = 60 / b.bpm, L = b.beats, k = L.findIndex(t => t > tap.at), t = k > 0 ? L[k - 1] : L[0], u = (tap.at - t) / per;
+    if (u > .3 && u < .7) b.beats = L.map(t => Math.round((t + per / 2) * 1e4) / 1e4);
+  }
   m.beat = b || { v: BEAT_V, bpm: 120, t0: 0, meter: 4, manual: true };
   if (songs.includes(m)) putSong(m).catch(() => {});
   clickUI(); clickReset();
@@ -1996,27 +2026,32 @@ function clickUI() {
   const b = cur && cur.meta.beat;
   if (!$('clkVol').value || $('clkVol').dataset.init !== '1') { $('clkVol').value = prefs.clickVol ?? 70; $('clkVol').dataset.init = '1'; }
   $('clkBpm').innerHTML = (b ? (Math.round(b.bpm * 10) / 10) : '–') + '<small>BPM</small>';
-  $('clkMeter').textContent = (b ? b.meter : 4) + '/4';
-  const n = b ? b.meter : 4; if ($('clkDots').children.length !== n) $('clkDots').innerHTML = '<i></i>'.repeat(n);
+  $('clkCount').querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', !!b && +x.dataset.m === b.meter));
+  const n = b ? b.meter : 4; if ($('clkDots').children.length !== n) $('clkDots').innerHTML = Array.from({ length: n }, (_, i) => `<i>${i + 1}</i>`).join('');
 }
 let clickBus = null, clickNext = null, clickOsc = [], clickTimer = null, clickStartAt = -1, clickTaps = [];
 function clickGain() { const v = (prefs.clickVol ?? 70) / 100; return v * v * 1.2; }
 function clickStop() { clickOsc.forEach(o => { try { o.stop(); } catch (e) {} }); clickOsc = []; clickNext = null; }
 function clickReset() { clickStop(); clickStartAt = -1; }
-// tempo da batida i: lista detectada (segue a música) ou grade fixa (ajuste manual)
+// tempo da batida i: lista detectada ou grade fixa (ajuste manual); off = ajuste fino do click em segundos
 function beatTime(b, i) {
-  const per = 60 / b.bpm, L = b.beats;
-  if (L && L.length) { if (i < 0) return L[0] + i * per; if (i >= L.length) return L[L.length - 1] + (i - L.length + 1) * per; return L[i]; }
-  return b.t0 + i * per;
+  const per = 60 / b.bpm, L = b.beats, o = b.off || 0;
+  if (L && L.length) { if (i < 0) return L[0] + i * per + o; if (i >= L.length) return L[L.length - 1] + (i - L.length + 1) * per + o; return L[i] + o; }
+  return b.t0 + i * per + o;
 }
 function beatIndexAt(b, t) { // primeira batida em t ou depois
-  const L = b.beats, per = 60 / b.bpm;
+  const L = b.beats, per = 60 / b.bpm; t -= b.off || 0;
   if (!(L && L.length)) return Math.ceil((t - b.t0) / per - 1e-6);
   if (t <= L[0]) return Math.ceil((t - L[0]) / per - 1e-6);
   if (t > L[L.length - 1]) return L.length - 1 + Math.ceil((t - L[L.length - 1]) / per - 1e-6);
   let lo = 0, hi = L.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (L[md] < t - 1e-6) lo = md + 1; else hi = md; } return lo;
 }
-const beatAcc = (b, i) => ((i - (b.beats ? (b.down || 0) : 0)) % b.meter + b.meter) % b.meter;
+// posição dentro do compasso (0 = tempo 1). dn = todos os tempos 1 encontrados; base = compasso em que foram encontrados
+function beatAcc(b, i) {
+  let d = b.beats ? b.down || 0 : 0; const D = b.beats && b.dn;
+  if (D && D.length && (b.base || b.meter) % b.meter === 0) { let lo = 0, hi = D.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (D[md] <= i) lo = md; else hi = md - 1; } d = D[lo]; }
+  return ((i - d) % b.meter + b.meter) % b.meter;
+}
 function clickTick() {
   if (!playing || !cur || !prefs.click || !cur.meta.beat || !ctx) return;
   const b = cur.meta.beat, per = 60 / b.bpm, now = ctx.currentTime, ahead = 0.15;
@@ -2045,31 +2080,51 @@ function clickDots(p) {
   const k = beatIndexAt(b, p + 1e-6) - 1, t1 = beatTime(b, k), ph = (p - t1) / per, i = beatAcc(b, k);
   [...$('clkDots').children].forEach((d, j) => { d.classList.toggle('on', playing && j === i && ph < 0.35); d.classList.toggle('acc', j === 0); });
 }
-function setBeat(fn) { if (!cur) return; const b = cur.meta.beat || { v: BEAT_V, bpm: 120, t0: 0, meter: 4 };
-  if (b.beats) { b.t0 = b.beats[b.down || 0] ?? b.t0; delete b.beats; delete b.down; } // ajuste manual: vira grade fixa
-  fn(b); b.manual = true; cur.meta.beat = b; putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
+function beatSave() { cur.meta.beat.manual = true; putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
+const beatNow = () => heard(position());
+function beatNear(b, t) { const k = beatIndexAt(b, t); return k > 0 && t - beatTime(b, k - 1) < beatTime(b, k) - t ? k - 1 : k; }
+function setBpm(d) { // vira grade fixa a partir da batida de agora, sem perder o tempo 1
+  if (!cur) return; const o = cur.meta.beat || { v: BEAT_V, bpm: 120, t0: 0, meter: 4 }, bpm = Math.max(30, Math.min(260, Math.round(o.bpm + d)));
+  const k = beatNear(o, position()), t = beatTime(o, k) - (o.off || 0), a = beatAcc(o, k);
+  cur.meta.beat = { v: BEAT_V, bpm, t0: Math.round((t - a * 60 / bpm) * 1e4) / 1e4, meter: o.meter, off: o.off || 0 }; beatSave();
+}
+/* tamanho da barra do metrônomo: puxar a borda de baixo ou girar a roda nela; duplo clique volta ao normal */
+function clkSize(z) { if (z !== undefined) prefs.clkZ = z === null ? null : Math.round(Math.max(.65, Math.min(1.9, z)) * 100) / 100; $('clickBar').style.setProperty('--ck', prefs.clkZ || 1); }
+clkSize();
+let ckD = null, ckT;
+$('ckGrip').addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); ckD = { id: e.pointerId, y: e.clientY, h: $('clickBar').getBoundingClientRect().height, z: prefs.clkZ || 1 }; $('ckGrip').classList.add('on'); $('ckGrip').setPointerCapture(e.pointerId); });
+$('ckGrip').addEventListener('pointermove', e => { if (ckD && e.pointerId === ckD.id && e.clientY !== ckD.y) clkSize(ckD.z * (ckD.h + e.clientY - ckD.y) / ckD.h); });
+for (const n of ['pointerup', 'pointercancel']) $('ckGrip').addEventListener(n, () => { if (!ckD) return; ckD = null; $('ckGrip').classList.remove('on'); savePrefs(); });
+$('ckGrip').addEventListener('dblclick', () => { clkSize(null); savePrefs(); });
+$('clickBar').addEventListener('wheel', e => { if (e.target.closest('.vol') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); clkSize((prefs.clkZ || 1) - Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0005); clearTimeout(ckT); ckT = setTimeout(savePrefs, 300); }, { passive: false });
 $('tclick').onclick = () => { prefs.click = !prefs.click; savePrefs(); ui(); if (prefs.click && cur) beatFor(cur); toast(prefs.click ? 'Click ligado.' : 'Click desligado.'); };
 $('clkVol').addEventListener('wheel', e => { e.preventDefault(); const el = $('clkVol'); el.value = +el.value - Math.sign(e.deltaY) * 5; el.dispatchEvent(new Event('input')); }, { passive: false });
 $('clkVol').oninput = e => { prefs.clickVol = +e.target.value; savePrefs(); if (clickBus) clickBus.gain.value = clickGain(); };
-$('clkMinus').onclick = () => setBeat(b => { b.bpm = Math.max(30, Math.round(b.bpm) - 1); });
-$('clkPlus').onclick = () => setBeat(b => { b.bpm = Math.min(260, Math.round(b.bpm) + 1); });
+$('clkMinus').onclick = () => setBpm(-1);
+$('clkPlus').onclick = () => setBpm(1);
 // metade / dobro: mantém as batidas detectadas (tira uma sim, uma não, ou coloca uma no meio)
-$('clkHalf').onclick = () => { if (!cur || !cur.meta.beat) return; const b = cur.meta.beat;
-  if (b.beats) { const d = b.down || 0; b.beats = b.beats.filter((_, i) => (i - d) % 2 === 0); b.down = 0; } b.bpm = Math.round(b.bpm * 5) / 10;
-  putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); };
-$('clkDbl').onclick = () => { if (!cur || !cur.meta.beat) return; const b = cur.meta.beat;
-  if (b.beats) { const L = b.beats, o = []; L.forEach((t, i) => { o.push(t); if (i + 1 < L.length) o.push(Math.round((t + L[i + 1]) / 2 * 1000) / 1000); }); b.beats = o; b.down = (b.down || 0) * 2; } b.bpm = Math.round(b.bpm * 20) / 10;
-  putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); };
-$('clkMeter').onclick = () => setBeat(b => { b.meter = b.meter === 4 ? 3 : b.meter === 3 ? 6 : 4; });
-$('clkAuto').onclick = () => { if (cur) { cur.meta.beat = null; beatFor(cur, true); toast('Descobrindo o andamento…'); } };
+$('clkHalf').onclick = () => { const b = cur && cur.meta.beat; if (!b || b.bpm < 40) return;
+  if (b.beats) { const d = (b.dn && b.dn[0]) ?? (b.down || 0); b.beats = b.beats.filter((_, i) => (i - d) % 2 === 0); b.down = d >> 1; b.dn = null; } b.bpm = Math.round(b.bpm * 5) / 10; beatSave(); };
+$('clkDbl').onclick = () => { const b = cur && cur.meta.beat; if (!b || b.bpm > 200) return;
+  if (b.beats) { const L = b.beats, o = []; L.forEach((t, i) => { o.push(t); if (i + 1 < L.length) o.push(Math.round((t + L[i + 1]) / 2 * 1e4) / 1e4); }); b.beats = o; b.down = (b.down || 0) * 2; b.dn = b.dn && b.dn.map(i => i * 2); } b.bpm = Math.round(b.bpm * 20) / 10; beatSave(); };
+// contagem: muda só o agrupamento (1-2, 1-2-3, 1-2-3-4…), as batidas continuam no lugar
+$('clkCount').addEventListener('click', e => { const g = e.target.closest('[data-m]'), b = cur && cur.meta.beat; if (!g || !b) return; b.meter = +g.dataset.m; beatSave(); });
+// o tempo 1 é a batida que está soando agora
+$('clkOne').onclick = () => { const b = cur && cur.meta.beat; if (!b) return; if (!playing) return toast('Toque a música e aperte bem na hora do tempo 1.');
+  const k = beatNear(b, beatNow()); if (b.beats) { b.down = k; b.dn = null; } else b.t0 = beatTime(b, k) - (b.off || 0); beatSave(); toast('Tempo 1 marcado.'); };
+const clkShift = d => { const b = cur && cur.meta.beat; if (!b) return; b.off = Math.round(((b.off || 0) + d) * 1000) / 1000; beatSave(); toast('Click ' + (b.off ? Math.round(Math.abs(b.off) * 1000) + ' ms mais ' + (b.off < 0 ? 'cedo' : 'tarde') : 'na posição original') + '.'); };
+$('clkEarly').onclick = () => clkShift(-.01); $('clkLate').onclick = () => clkShift(.01);
+$('clkAuto').onclick = () => { if (cur) { cur.meta.beat = null; clickReset(); beatFor(cur, true); toast('Descobrindo o andamento…'); } };
+let tapT = null;
 $('clkTap').onclick = () => {
   if (!cur) return;
   const now = performance.now(); if (clickTaps.length && now - clickTaps[clickTaps.length - 1] > 2000) clickTaps = [];
-  clickTaps.push(now); if (clickTaps.length > 8) clickTaps.shift();
+  clickTaps.push(now); if (clickTaps.length > 12) clickTaps.shift(); clearTimeout(tapT);
   if (clickTaps.length < 4) return toast('Continue batendo no ritmo… (' + clickTaps.length + ')');
-  const iv = (clickTaps[clickTaps.length - 1] - clickTaps[0]) / (clickTaps.length - 1) / 1000;
-  const p = playing && ctx ? Math.max(0, position() - (ctx.outputLatency || 0) - (ctx.baseLatency || 0)) : position();
-  setBeat(b => { b.bpm = Math.round(600 / iv) / 10; b.t0 = Math.round(p * 1000) / 1000; });
+  const bpm = 60000 * (clickTaps.length - 1) / (now - clickTaps[0]), at = beatNow(), c = cur, was = playing;
+  $('clkBpm').innerHTML = Math.round(bpm) + '<small>BPM</small>';
+  // parou de bater: acha o andamento exato perto do que foi batido
+  tapT = setTimeout(() => { if (cur !== c) return; clickTaps = []; if (!was) { const m = (c.meta.beat || {}).meter || 4; c.meta.beat = { v: BEAT_V, bpm: Math.round(bpm * 10) / 10, t0: at, meter: m }; return beatSave(); } toast('Acertando o click pelo seu TAP…'); beatFor(c, true, { bpm, at }); }, 1300);
 };
 
 /* ---------- app instalável (celular e tablet) e tela fixa ---------- */
