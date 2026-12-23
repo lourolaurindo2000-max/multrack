@@ -138,7 +138,7 @@ svg{display:block}
 .sbtns .tdel{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;font-weight:800;line-height:1;margin-right:auto;box-shadow:0 0 10px #ff453a77}
 .sbtns .s.on{background:var(--yel);color:#1a1500;border-color:var(--yel);box-shadow:0 0 12px var(--yel)}
 .sbtns .m.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 0 12px var(--red)}
-.fz{flex:1 1 auto;display:flex;gap:4px;align-items:stretch;width:100%;justify-content:center;min-height:140px}
+.fz{cursor:ns-resize;touch-action:none;flex:1 1 auto;display:flex;gap:4px;align-items:stretch;width:100%;justify-content:center;min-height:140px}
 .fd{--h:28px;position:relative;width:52px;touch-action:none;cursor:ns-resize}
 .fd::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:3px;margin-left:-1.5px;background:#3a3a3d;border-radius:2px}
 .fd::after{content:"";position:absolute;left:8px;right:8px;top:14px;bottom:14px;background:repeating-linear-gradient(to bottom,#2c2c2f 0 1px,transparent 1px 10%);-webkit-mask:linear-gradient(to right,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));mask:linear-gradient(to right,#000 0 8px,transparent 8px calc(100% - 8px),#000 calc(100% - 8px));pointer-events:none}
@@ -146,6 +146,7 @@ svg{display:block}
 .th::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;margin-top:-1px;background:var(--lc,#f2f2f2);box-shadow:0 0 6px var(--lc,#f2f2f2)}
 .fd.dirty .th{--lc:var(--acc)}
 .fd.drag .th{border-color:#6a6a70}
+@media (hover:hover){.strip:hover{background:#141416}.strip:hover .th{border-color:#6a6a70}.strip:hover .db{color:#f2f2f2}}
 .meter{width:3px;background:#1a1a1c;border-radius:2px;position:relative;overflow:hidden;margin:14px 0}
 .meter b{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,var(--acc) 0,var(--acc) 70%,var(--yel) 86%,var(--red) 100%);box-shadow:0 0 6px #30d15899}
 .db{font-size:11px;color:#6e6e73;font-variant-numeric:tabular-nums;margin-top:6px;height:14px}
@@ -713,39 +714,68 @@ function buildMixer() {
     </div>`;
   applyMix();
 }
-function setVol(el, v) {
-  v = Math.round(Math.max(0, Math.min(120, v)));
-  if (Math.abs(v - 100) <= 2) v = 100;
+// exact: ajuste por roda, teclado ou Ctrl, sem arredondar nem grudar no 0 dB
+function setVol(el, v, exact) {
+  v = Math.max(0, Math.min(120, v));
+  if (!exact) v = Math.round(v);
+  if (Math.abs(v - 100) <= (exact ? .05 : 2)) v = 100;
   setFd(el, v);
   if (el.id === 'fM') { masterVol = v; $('dM').textContent = dbText(v); }
   else { const t = list()[el.dataset.i]; t.vol = v; $('d' + el.dataset.i).textContent = dbText(v); }
   applyMix();
 }
+const volOf = el => el.id === 'fM' ? masterVol : list()[el.dataset.i].vol;
+// anda em dB (gainOf é v², então dB = 40·log10); perto do fundo anda em linha reta até o -∞
+function nudge(el, db) {
+  const v = volOf(el);
+  if (v < 10 || (v < 10.01 && db < 0)) return setVol(el, v + db, true);
+  setVol(el, 100 * 10 ** (Math.round((40 * Math.log10(v / 100) + db) * 10) / 400), true);
+}
 let drag = null;
 const fdVal = (el, y) => { const r = el.getBoundingClientRect(), h = el.firstElementChild.offsetHeight || 28; return (1 - (y - r.top - h / 2) / (r.height - h)) * 120; };
 const mixEl = document.querySelector('.mix');
+const fdAt = e => { const z = e.target.closest('.fz'); return z && z.querySelector('.fd'); };
+// botão esquerdo arrasta normal; botão direito (ou Ctrl) arrasta 10x mais devagar, para afinar
+mixEl.addEventListener('contextmenu', e => { if (fdAt(e)) e.preventDefault(); });
 mixEl.addEventListener('pointerdown', e => {
-  const el = e.target.closest('.fd'); if (!el) return;
+  const el = fdAt(e); if (!el || drag || e.button === 1) return;
+  const fine = e.button === 2;
   e.preventDefault(); el.focus({ preventScroll: true });
   const th = el.firstElementChild.getBoundingClientRect();
   const onThumb = e.clientY >= th.top - 8 && e.clientY <= th.bottom + 8;
-  drag = { el, id: e.pointerId, grab: onThumb ? fdVal(el, e.clientY) - +el.getAttribute('aria-valuenow') : 0 };
+  drag = { el, id: e.pointerId, y: e.clientY, fine, raw: onThumb || fine || e.ctrlKey ? volOf(el) : fdVal(el, e.clientY) };
   el.setPointerCapture(e.pointerId); el.classList.add('drag');
-  if (!onThumb) setVol(el, fdVal(el, e.clientY));
+  if (!onThumb && !fine && !e.ctrlKey) setVol(el, drag.raw);
 });
-mixEl.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) setVol(drag.el, fdVal(drag.el, e.clientY) - drag.grab); });
+mixEl.addEventListener('pointermove', e => { 
+  if (!drag || e.pointerId !== drag.id || e.clientY === drag.y) return;
+  const fine = drag.fine || e.ctrlKey;
+  drag.raw += (fdVal(drag.el, e.clientY) - fdVal(drag.el, drag.y)) * (fine ? .1 : 1);
+  drag.y = e.clientY; setVol(drag.el, drag.raw, fine);
+});
 const endDrag = e => { if (drag && e.pointerId === drag.id) { drag.el.classList.remove('drag'); drag = null; } };
 mixEl.addEventListener('pointerup', endDrag);
 mixEl.addEventListener('pointercancel', endDrag);
-mixEl.addEventListener('dblclick', e => { const el = e.target.closest('.fd'); if (el) setVol(el, 100); });
+mixEl.addEventListener('dblclick', e => { const el = fdAt(e); if (el) setVol(el, 100); });
 mixEl.addEventListener('keydown', e => {
   const el = e.target.closest('.fd'); if (!el) return;
-  const v = +el.getAttribute('aria-valuenow');
-  const d = { ArrowUp: 2, ArrowRight: 2, ArrowDown: -2, ArrowLeft: -2, PageUp: 10, PageDown: -10 }[e.key];
-  if (d) { e.preventDefault(); e.stopPropagation(); setVol(el, v + d); }
+  const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 6, PageDown: -6 }[e.key];
+  if (d) { e.preventDefault(); e.stopPropagation(); nudge(el, e.ctrlKey ? d / 10 : d); }
   else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); e.stopPropagation(); setVol(el, e.key === 'End' ? 0 : 120); }
 });
-mixEl.addEventListener('wheel', e => { const el = e.target.closest('.fd'); if (!el) return; e.preventDefault(); setVol(el, +el.getAttribute('aria-valuenow') - Math.sign(e.deltaY) * 2); }, { passive: false });
+// roda do mouse em qualquer ponto da coluna: 1 dB por clique; com Ctrl, 0,1 dB
+let whEl = null, whAcc = 0;
+mixEl.addEventListener('wheel', e => {
+  const st = e.target.closest('.strip'), el = st && st.querySelector('.fd');
+  if (!el || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault(); if (drag) return;
+  if (whEl !== el) { whEl = el; whAcc = 0; }
+  const px = e.deltaY * (e.deltaMode ? 33 : 1);
+  // clique de roda = 1 passo; touchpad manda pedacinhos, que vão somando
+  whAcc -= Math.abs(px) >= 50 ? Math.sign(px) * Math.max(1, Math.round(Math.abs(px) / 120)) : px / 100;
+  const q = e.ctrlKey ? 1 : .1, n = Math.trunc(whAcc / q + Math.sign(whAcc) * 1e-6) * q;
+  if (n) { whAcc -= n; nudge(el, e.ctrlKey ? n / 10 : n); }
+}, { passive: false });
 $('strips').addEventListener('click', e => {
   const rn = e.target.closest('[data-ren]'); if (rn) return renameTrack(+rn.dataset.ren);
   const td = e.target.closest('[data-tdel]'); if (td) return askDeleteTrack(+td.dataset.tdel);
