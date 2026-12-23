@@ -292,6 +292,64 @@ svg{display:block}
 .mix.hsz .tools{overflow-y:auto;scrollbar-width:thin}.mix.hsz .tools button{min-height:32px}
 @media (max-height:600px){.set{padding-bottom:6px}.card{flex-basis:110px}.nm{font-size:12px}.mix{min-height:240px}.fz{min-height:110px}}
 </style>
+<style id="tema">
+/* visual de estúdio (grafite): só cores e acabamento; tamanhos e funções ficam nos estilos acima */
+:root{--bg:#28282a;--panel:#333336;--btn:#4b4b4f;--line:#1a1a1b;--ink:#ececee;--mute:#a3a3a9;--acc:#4cd964;--blu:#3f9bf0}
+body{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
+button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shadow:inset 0 1px 0 #ffffff1f,0 1px 1px #0005}
+.top{background:linear-gradient(#47474a,#38383b);border-bottom:1px solid #161617;box-shadow:0 1px 0 #ffffff0d}
+.cnt,.clock{background:linear-gradient(#17191c,#0f1113);border-color:#0a0a0b;box-shadow:inset 0 1px 5px #000,0 1px 0 #ffffff1a}
+.clock b,.cnt b{color:#d3e9fb;font-weight:500}.clock span,.cnt span{color:#7f9bb0}.cnt span{border-color:#2f3a44}
+.tb svg{stroke-width:1.9}.tb.sm{color:#e2e2e5}
+#play svg path{fill:currentColor}
+#play.on{background:linear-gradient(#52c566,#37a34b);border-color:#1d5c2a;box-shadow:inset 0 1px 0 #ffffff40}
+#play.on svg{color:#fff;filter:none}
+#sepBtn{background:linear-gradient(#54a9f5,#2f83d6);color:#fff;border:1px solid #1a4e84;box-shadow:inset 0 1px 0 #ffffff40}
+#sepBtn:disabled{background:#434347;color:#a3a3a9;border-color:#1d1d1f}
+#edit.on{background:linear-gradient(#f0cd4e,#d6ad25);color:#241c00;border-color:#6b5a10;box-shadow:none}
+.set{background:#2f2f32;flex:none}.arr,.del{border-color:#2f2f32}
+.art{border-radius:7px;border-color:#19191a}.card.cur .art{border-color:var(--blu);box-shadow:0 0 0 1px var(--blu)}
+.card{background:none;box-shadow:none}.nm i{color:var(--blu)}
+.newc{background:#ffffff08;border-color:#5a5a5f;box-shadow:none}
+.wave{background:#1d1e21;border-color:#121213}
+.loopb{background:#3a3a3e;border-color:#19191a}.loopb.on{color:#241c00;background:#e3bd3a;border-color:#6b5a10;box-shadow:none}
+.wtag span{background:#1d1e21}
+.clk{background:#343437}.clk .lb{color:#c9a5ff}.clk input[type=range]{accent-color:#a56eff}
+.mix,.mgrip{background:#2d2d30}
+.strip{background:linear-gradient(90deg,#404044,#3a3a3e);border-right:1px solid #1c1c1e;box-shadow:inset 1px 0 0 #ffffff0f}
+.strip.master{background:linear-gradient(90deg,#48484d,#404045)}
+.side{border-left-color:#1c1c1e}.tools{background:#343437;border-right-color:#1c1c1e}
+.tools button{color:#e2e2e5}
+.tools button.on{background:linear-gradient(#54a9f5,#2f83d6);color:#fff;border-color:#1a4e84;box-shadow:inset 0 1px 0 #ffffff40}
+#tsolo.on{background:linear-gradient(#ffe066,#e5bd22);color:#2a2100;border-color:#7a640f}
+#tclick.on{background:linear-gradient(#a877f7,#7f4fd6);border-color:#4a2a86;color:#fff}
+.sbtns button{border-radius:6px;background:linear-gradient(#66666b,#525257);border-color:#212123;color:#f0f0f2}
+.sbtns .m.on,.tools .red.on{background:linear-gradient(#62b6ff,#2f8be0);color:#fff;border-color:#1a4e84;box-shadow:none}
+.sbtns .s.on{background:linear-gradient(#ffe066,#e5bd22);color:#2a2100;border-color:#7a640f;box-shadow:none}
+.sbtns .tdel{background:linear-gradient(#66666b,#525257);border-color:#212123;color:#ff8a80;box-shadow:none}
+.fd::before{background:#121213;box-shadow:0 0 0 1px #55555a}
+.fd::after{background:repeating-linear-gradient(to bottom,#85858b 0 1px,transparent 1px 10%)}
+.th{background:linear-gradient(#f4f4f6 0,#c9c9ce 16%,#a2a2a8 46%,#b7b7bd 54%,#dcdce0 84%,#8d8d93 100%);border-color:#1b1b1d;box-shadow:0 3px 7px #000a,inset 0 1px 0 #fff}
+.th::after{background:var(--lc,#1d1d1f);box-shadow:0 1px 0 #ffffff80}
+.fd.dirty .th{--lc:#1c7fe0}.strip.master .th{--lc:#1d1d1f}
+.fd.drag .th,.strip:hover .th{border-color:#000}
+.meter{background:#111112;box-shadow:0 0 0 1px #55555a55}
+.meter b{background:linear-gradient(to top,#3ecf57 0,#6fdd4a 62%,#f3d43b 82%,#ff4d3d 100%);box-shadow:none}
+.db{box-sizing:border-box;height:20px;line-height:18px;min-width:58px;padding:0 5px;text-align:center;white-space:nowrap;border-radius:4px;background:#161719;border:1px solid #0d0d0e;color:#a9cbe4}
+.tn,.tn.ren{align-self:stretch;margin:7px 6px 0;max-width:none;justify-content:safe center;padding:4px 6px;border:0;border-radius:5px;font-size:13px;font-weight:600;color:#141416;background:linear-gradient(#ffffff38,#ffffff00 50%,#0000001f),var(--tc,#b9b9bf)}
+.tn.ren:hover{background:linear-gradient(#ffffff59,#ffffff1f),var(--tc,#b9b9bf)}
+.tn i{display:none}.tn.ren u{color:#0009}.strip.off .tn{color:#141416;opacity:.62}
+.mix.wsz .strips .tn{max-width:none}
+.dl{border-radius:5px;background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;color:#dcdce0}.dl:hover{color:#fff;border-color:var(--blu)}
+.mixEmpty{border-color:#5a5a5f}
+.ly{background:#2b2b2ef7;border-color:#111}.lyh{background:linear-gradient(#4b4b4f,#3b3b3e)}
+.lr{color:#a0a0a6}.lr em{color:#69c47d}.lr.on em{color:var(--acc)}.lr em.on{color:#03150a}
+.box,.cmenu{background:#38383b;border-color:#141415}.box input[type=text],#lyTxt{background:#1c1c1e;border-color:#121213}
+.seg button.on{background:#24456a;border-color:var(--blu)}
+.toast{background:#48484c;border-color:#19191a}.toast.err{background:#5a1f1c}
+.foot,.marq{background:#252527;border-color:#19191a;color:#9b9ba1}.marq{color:#c7c7cc}
+@media (hover:hover){.strip:hover{background:linear-gradient(90deg,#48484d,#424247)}.strip:hover .db{color:#fff}.tb:hover:not(:disabled):not(.on):not(.sep),.tools button:hover:not(.on){background:linear-gradient(#66666a,#525256)}}
+</style>
 <footer class="foot">
   <span>Separação por IA (Demucs) no seu navegador · músicas sincronizadas na nuvem entre seus aparelhos · backs separados pela posição no estéreo</span>
   <span id="eng"></span>
@@ -716,7 +774,7 @@ function drawWave() {
   const c = $('wc'), dpr = window.devicePixelRatio || 1, w = Math.max(50, Math.floor(c.clientWidth * dpr)), h = Math.max(20, Math.floor(c.clientHeight * dpr));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; peaks = null; }
   const g = c.getContext('2d'); g.clearRect(0, 0, w, h);
-  g.strokeStyle = '#1f2a22'; g.lineWidth = 1;
+  g.strokeStyle = '#2b2d31'; g.lineWidth = 1;
   for (let x = 0; x < w; x += Math.round(w / 24)) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, h); g.stroke(); }
   if (!cur) return;
   if (!peaks || peaks.length !== w) peaks = computePeaks(w);
@@ -731,7 +789,7 @@ function drawWave() {
   for (let x = 0; x < w; x++) {
     const a = Math.max(dpr * .6, peaks[x] * mid * .82), col = paint[x] || (prefs.freqCol && freqC[x]);
     g.globalAlpha = col && x < px ? .55 : 1; // o que já tocou fica mais apagado
-    g.fillStyle = col || (x < px ? '#9fa3a0' : '#d9dcd9');
+    g.fillStyle = col || (x < px ? '#4d7ea8' : '#7fc0f5');
     g.fillRect(x, mid - a, 1, a * 2);
   }
   g.globalAlpha = 1;
@@ -767,7 +825,7 @@ const thumbPos = v => `bottom:calc((100% - var(--h)) * ${Math.max(0, Math.min(12
 const fd = (id, v, label, i) => `<div class="fd${v !== 100 ? ' dirty' : ''}" id="${id}"${i !== undefined ? ` data-i="${i}"` : ''} role="slider" tabindex="0" aria-label="Volume ${esc(label)}" aria-valuemin="0" aria-valuemax="120" aria-valuenow="${v}"><b class="th" style="${thumbPos(v)}"></b></div>`;
 function setFd(el, v) { if (!el) return; el.setAttribute('aria-valuenow', Math.round(v)); el.classList.toggle('dirty', v !== 100); el.firstElementChild.style.cssText = thumbPos(v); }
 function strip(t, i) {
-  return `<div class="strip" id="st${i}">
+  return `<div class="strip" id="st${i}" style="--tc:${esc(t.color)}">
       <div class="sbtns">${cur && cur.tracks.length > 1 ? `<button class="tdel" data-tdel="${i}" aria-label="Apagar a faixa ${esc(t.name)}">×</button>` : ''}<button class="m${t.mute ? ' on' : ''}" data-i="${i}" aria-label="Mudo ${esc(t.name)}">M</button><button class="s${t.solo ? ' on' : ''}" data-i="${i}" aria-label="Solo ${esc(t.name)}">S</button></div>
       <div class="fz">${fd('f' + i, t.vol, t.name, i)}<div class="meter"><b id="mt${i}"></b></div></div>
       <div class="db" id="d${i}">${dbText(t.vol)}</div>
