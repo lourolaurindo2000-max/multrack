@@ -364,6 +364,7 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 @media (hover:hover){.strip:hover{background:linear-gradient(90deg,#48484d,#424247)}.strip:hover .db{color:#fff}.tb:hover:not(:disabled):not(.on):not(.sep),.tools button:hover:not(.on){background:linear-gradient(#66666a,#525256)}}
 </style>
 <style id="tablet">
+.foot:has(#eng:empty){display:none}
 /* tablet: tudo cabe na altura exata da tela, sem rolar; o letreiro dos direitos autorais fica sempre visível */
 @media (min-width:590px) and (min-height:420px){
  .tab body{height:100dvh;min-height:0;overflow:hidden}
@@ -414,7 +415,6 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 if (matchMedia('(pointer:coarse)').matches || /Android|iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('tab');
 </script>
 <footer class="foot">
-  <span>Separação por IA (Demucs) no seu navegador · músicas sincronizadas na nuvem entre seus aparelhos · backs separados pela posição no estéreo</span>
   <span id="eng"></span>
 </footer>
 <div class="marq" aria-label="© 2026 Multitrack · Todos os direitos reservados a André Almeida · Proibida a cópia, reprodução ou distribuição, total ou parcial, sem autorização do autor · Lei nº 9.609/98 (Lei do Software) e Lei nº 9.610/98 (Lei de Direitos Autorais)"><div>© 2026 Multitrack · Todos os direitos reservados a <b>André Almeida</b> · Proibida a cópia, reprodução ou distribuição, total ou parcial, sem autorização do autor · <b>Lei nº 9.609/98</b> (Lei do Software) e <b>Lei nº 9.610/98</b> (Lei de Direitos Autorais)</div></div>
