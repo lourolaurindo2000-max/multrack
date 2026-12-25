@@ -363,6 +363,56 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 .foot,.marq{background:#252527;border-color:#19191a;color:#9b9ba1}.marq{color:#c7c7cc}
 @media (hover:hover){.strip:hover{background:linear-gradient(90deg,#48484d,#424247)}.strip:hover .db{color:#fff}.tb:hover:not(:disabled):not(.on):not(.sep),.tools button:hover:not(.on){background:linear-gradient(#66666a,#525256)}}
 </style>
+<style id="tablet">
+/* tablet: tudo cabe na altura exata da tela, sem rolar; o letreiro dos direitos autorais fica sempre visível */
+@media (min-width:590px) and (min-height:420px){
+ .tab body{height:100dvh;min-height:0;overflow:hidden}
+ .tab .top,.tab .set,.tab .wave,.tab .clk,.tab .foot,.tab .marq{flex:none!important}
+ .tab .mix,.tab .mix.hsz{flex:1 1 0!important;height:auto!important;min-height:0;overflow:hidden}
+ .tab .mgrip{display:none}
+ .tab .strips{overflow-y:hidden}
+ .tab .strip{min-height:0}.tab .fz,.tab .mix.hsz .fz{min-height:60px}
+ .tab .sbtns,.tab .db,.tab .tn,.tab .dl{flex-shrink:0}
+ .tab .wave{max-height:20dvh}
+ .tab .set.sized .card,.tab .set.sized .newc{flex-basis:min(var(--cw),25dvh)}
+ .tab .clk{zoom:min(var(--ck,1),1.15);scrollbar-width:none}
+ .tab .mix.msz #mstrip .strip.master{flex-basis:min(var(--mw),18vw);width:min(var(--mw),18vw)}
+ .tab .tools,.tab .mix.hsz .tools{gap:8px;padding:10px 0;overflow-y:auto;scrollbar-width:none}
+ .tab .tools button,.tab .mix.hsz .tools button{flex:0 1 58px;height:auto;min-height:40px}
+ .tab .box{max-height:100%;overflow:auto}
+}
+@media (min-width:590px) and (min-height:420px) and (max-height:1000px){
+ .tab .wave{max-height:13dvh}.tab .set.sized .card,.tab .set.sized .newc{flex-basis:min(var(--cw),19dvh)}
+ .tab .clk{zoom:min(var(--ck,1),1)}
+ .tab .set.sized .art{font-size:min(calc(var(--cw)*.115),15px)}
+}
+@media (min-width:590px) and (min-height:420px) and (max-height:820px){
+ .tab .tools,.tab .mix.hsz .tools{width:124px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(40px,58px);align-content:start;gap:7px;padding:8px 7px}
+ .tab .tools button,.tab .mix.hsz .tools button{width:auto;height:auto}
+ .tab .clk .lb{display:none}.tab .clk{gap:8px}.tab .clk input[type=range]{width:clamp(80px,9vw,160px)}
+ .tab .clk button{padding:0 9px}.tab .clk .bpm{min-width:84px}.tab .clk .dots{gap:4px}.tab .clk .dots i{width:26px;height:26px}
+}
+@media (min-width:590px) and (min-height:420px) and (max-height:780px){
+ .tab .foot{display:none}
+ .tab .card{flex-basis:clamp(110px,14vw,150px)}
+ .tab .set{padding-bottom:6px}
+ .tab .marq{padding:5px 0}
+ .tab .strip{padding:8px 0 6px}
+ .tab .clk{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.tab .clk>*{flex:none}.tab .ckg{display:none}
+}
+@media (min-width:590px) and (min-height:420px) and (max-height:620px){
+ .tab .top{padding:6px 10px}.tab .tb{height:48px}
+ .tab .card,.tab .set.sized .card{flex-basis:104px}.tab .newc,.tab .set.sized .newc{flex-basis:92px}.tab .ar{display:none}.tab .nm{padding-top:4px;font-size:12px}
+ .tab .wave{max-height:64px}
+ .tab .sbtns{margin-bottom:2px}.tab .sbtns button{height:30px}
+ .tab .meter{margin:10px 0}.tab .fd{--h:30px}
+ .tab .db{margin-top:3px}.tab .tn,.tab .tn.ren{margin-top:3px;padding:2px 6px}.tab .dl{margin-top:4px;height:22px}
+}
+</style>
+<script>
+// tablet ou celular (o computador continua como estava)
+if (matchMedia('(pointer:coarse)').matches || /Android|iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('tab');
+</script>
 <footer class="foot">
   <span>Separação por IA (Demucs) no seu navegador · músicas sincronizadas na nuvem entre seus aparelhos · backs separados pela posição no estéreo</span>
   <span id="eng"></span>
