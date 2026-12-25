@@ -227,6 +227,12 @@ svg{display:block}
 <section class="vg hidden" id="vg" role="dialog" aria-label="Voz guia">
   <div class="vgh"><b>Voz guia</b><button id="vgX" aria-label="Fechar a voz guia">×</button></div>
   <button id="vgOn" role="switch"></button>
+  <div class="vge" id="vgEd">
+    <label for="vgTxt" id="vgEdT">Digite o que a voz vai falar</label>
+    <input type="text" id="vgTxt" maxlength="60" placeholder="Ex.: Entra a cantora" autocomplete="off" enterkeyhint="done">
+    <div><button id="vgHear">OUVIR</button><button id="vgPut">COLOCAR NA LINHA BRANCA</button></div>
+    <div id="vgSelB" class="hidden"><button id="vgMove">Mudar para a linha branca</button><button id="vgDel">Apagar</button><button id="vgNew">Cancelar</button></div>
+  </div>
   <button id="vgMark">O REFRÃO COMEÇA AGORA</button>
   <p id="vgMsg"></p>
   <div id="vgList"></div>
@@ -243,7 +249,7 @@ svg{display:block}
       <button id="tnext" aria-label="Avançar sozinho para a próxima música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 7.5a4.5 4.5 0 1 0 0 9M15 16.5a4.5 4.5 0 1 0 0-9M8 12h8"/></svg></button>
       <button id="tchord" aria-label="Mostrar ou esconder a cifra com a letra">CIFRA</button>
       <button id="tclick" aria-label="Ligar ou desligar o click (metrônomo)">CLICK</button>
-      <button id="tguide" aria-label="Voz guia: contagem no começo e aviso do refrão">VOZ<br>GUIA</button>
+      <button id="tguide" aria-label="Voz guia: contagem, refrão e falas digitadas">VOZ<br>GUIA</button>
     </div>
     <div id="mstrip" style="display:flex"></div>
   </div>
@@ -389,9 +395,13 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 #vgMark{min-height:54px;font-weight:700}
 .vg p{margin:0;font-size:13px;color:var(--mute)}
 #vgList{display:flex;flex-wrap:wrap;gap:6px}#vgList span{display:flex}#vgList button{padding:0 11px;font-size:14px;font-variant-numeric:tabular-nums}
+.vge{display:flex;flex-direction:column;gap:8px;padding:10px;background:#2c2c2f;border-radius:10px}.vge label{font-size:14px;font-weight:600}.vge div{display:flex;gap:6px}.vge div.hidden{display:none}
+.vge button{flex:1 1 auto;padding:0 8px;font-size:13px}#vgPut{font-weight:700;background:linear-gradient(#f783ac,#d6447a);border-color:#7d2446;color:#fff}#vgDel{color:#ff8a80}
+#vgTxt{width:100%;min-width:0;box-sizing:border-box;font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #121213;background:#1c1c1e;color:var(--ink);-webkit-user-select:text;user-select:text}
+#vgList span{max-width:100%}#vgList button[data-ed]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vgList button.on{background:#d6447a;color:#fff}
 #vgList button:first-child{border-radius:8px 0 0 8px}#vgList button:last-child{border-radius:0 8px 8px 0;margin-left:-1px;color:#ff8a80}
 #vgMarks i{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #f783ac;pointer-events:none}
-#vgMarks i::after{content:"REFRÃO";position:absolute;left:0;bottom:0;padding:1px 5px;font:700 10px/1.4 Inter,sans-serif;color:#fff;background:#d6447a;border-radius:0 4px 0 0}
+#vgMarks button{position:absolute;left:0;bottom:0;z-index:3;pointer-events:auto;min-height:0;height:auto;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;font:700 10px/1.4 Inter,sans-serif;color:#fff;border:0;box-shadow:none;cursor:pointer}#vgMarks i.fim button{left:auto;right:0}#vgMarks button.on{outline:2px solid #fff;outline-offset:-2px}
 </style>
 <style id="auxiliares">
 .strip.aux{background:linear-gradient(90deg,#37373c,#323236)}.strip.aux .tn{cursor:default}.strip.aux .fz{margin-bottom:0}
@@ -406,7 +416,7 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 .ph{top:0;bottom:0;width:2px;border-radius:2px;background:#fff;box-shadow:0 0 8px #8fd0ffcc,0 0 2px #000}
 .ph::before{content:"";position:absolute;top:0;left:50%;width:12px;height:9px;margin-left:-6px;background:#fff;clip-path:polygon(0 0,100% 0,100% 40%,50% 100%,0 40%)}
 .wtag{display:none}
-#vgMarks i{border-left:1.5px solid #f783acb0}#vgMarks i::after{padding:2px 7px;font-size:9px;letter-spacing:.06em;border-radius:0 6px 0 0;background:linear-gradient(#f783ac,#d6447a)}
+#vgMarks i{border-left:1.5px solid #f783acb0}#vgMarks button{padding:5px 9px;font-size:10px;letter-spacing:.06em;border-radius:0 6px 0 0;background:linear-gradient(#f783ac,#d6447a)}
 </style>
 <style id="recorte">
 .loopb.edb{right:56px}.loopb.edb::after,#loop::after{content:"";position:absolute;inset:-9px -5px}.loopb.edb.on{color:#241c00;background:#e3bd3a;border-color:#6b5a10}
@@ -2393,23 +2403,44 @@ $('clkTap').onclick = () => {
 };
 
 /* ---------- voz guia: "1, 2, 3, 4, Intro" antes de começar e "Refrão" um pouco antes de cada refrão ----------
-   meta.guide = { at, r: [segundos] } — refrões marcados à mão; sem isso, vale o que a letra repete */
+   meta.guide = { at, r: [segundos], w: [texto] } — falas postas à mão ('' = Refrão); sem isso, vale o que a letra repete */
 var guideWait, beatBusy; // música esperando o andamento para tocar / música com o andamento sendo descoberto
 const guideOn = () => prefs.guide !== false;
 const guideGain = () => { const v = auxVol('G') / 100; return v * v * 1.5; };
 const guideBuf = {}; let guideBus = null, guideSrc = [], guideSong = null, guideRep = null;
-(async () => { // abre as palavras já no começo, corta o silêncio e iguala o volume
-  const W = window.VOZ_GUIA, O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!W || !O) return;
-  const oc = new O(1, 1, SR);
-  for (const k in W) try {
-    const u = Uint8Array.from(atob(W[k]), c => c.charCodeAt(0));
-    const b = await new Promise((res, rej) => { const p = oc.decodeAudioData(u.buffer, res, rej); if (p && p.catch) p.catch(rej); });
-    const d = b.getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); if (!pk) continue;
+async function guideDecode(k, ab) { // abre a fala, corta o silêncio e iguala o volume
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new O(1, 1, SR);
+    const b = await new Promise((res, rej) => { const p = oc.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+    const d = b.getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); if (!pk) throw new Error('fala vazia');
     let i = 0, j = d.length - 1; while (Math.abs(d[i]) < pk * .06) i++; while (Math.abs(d[j]) < pk * .02) j--;
     i = Math.max(0, i - Math.round(b.sampleRate * .008)); const n = oc.createBuffer(1, j - i + 1, b.sampleRate), o = n.getChannelData(0);
-    for (let q = 0; q < o.length; q++) o[q] = d[i + q] * .95 / pk; guideBuf[k] = n;
-  } catch (e) { console.warn('voz guia', k, e); }
+    for (let q = 0; q < o.length; q++) o[q] = d[i + q] * .95 / pk; return guideBuf[k] = n;
+}
+(async () => { // as palavras que já vêm no app ficam prontas no começo
+  const W = window.VOZ_GUIA; if (!W) return;
+  for (const k in W) try { await guideDecode(k, Uint8Array.from(atob(W[k]), c => c.charCodeAt(0)).buffer); } catch (e) { console.warn('voz guia', k, e); }
 })();
+/* falas digitadas: o áudio é criado uma vez na nuvem (função voz-guia) e fica guardado neste aparelho */
+const guideTxt = s => { s = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 60); return /^refr[aã]o$/i.test(s) ? '' : s; };
+const guideKey = w => { const k = w.toLowerCase(); return !w ? 'refrao' : /^([1-6]|intro)$/.test(k) ? k : 'w:' + k; };
+const guideJob = {}, guideFail = {};
+function guideVoice(w) {
+  const k = guideKey(w); if (guideBuf[k]) return Promise.resolve(guideBuf[k]);
+  if (!k.startsWith('w:')) return Promise.reject(new Error('a voz ainda está abrindo'));
+  return guideJob[k] = guideJob[k] || (async () => {
+    try {
+      const id = 'voz:' + k.slice(2), old = await getAudio(id).catch(() => null);
+      if (old) try { return await guideDecode(k, old.slice(0)); } catch (e) {}
+      const ab = await (await sb('/functions/v1/voz-guia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: w }) })).arrayBuffer();
+      const b = await guideDecode(k, ab.slice(0)); await putAudio(id, ab).catch(() => {}); delete guideFail[k]; return b;
+    } catch (e) { guideFail[k] = Date.now(); throw e; } finally { delete guideJob[k]; }
+  })();
+}
+const guideWhy = e => { const m = String(e && e.message); return navigator.onLine === false || /fetch|network/i.test(m) ? 'este aparelho está sem internet.' : /falta|invalida|azure-40[13]/.test(m) ? 'a chave da voz no Supabase não está certa.' : /azure-429/.test(m) ? 'o limite grátis da voz foi atingido.' : 'o serviço da voz não respondeu.'; };
+function guideNeed() { // deixa prontas as falas da música aberta
+  const c = cur; if (!c || !guideOn()) return;
+  for (const { w } of guideItems(c)) { const k = guideKey(w); if (guideBuf[k] || guideJob[k] || !k.startsWith('w:') || Date.now() - (guideFail[k] || 0) < 60000) continue; guideVoice(w).then(() => { if (cur === c) guideChanged(); }, e => console.warn('voz guia', w, e)); }
+}
 // o andamento só serve para a contagem se foi descoberto ou ajustado à mão
 const guideBeat = c => { const b = c.meta.beat; return b && b.v === BEAT_V && (b.beats || b.at) ? b : null; };
 function guideSnap(c, t) { // tempo 1 mais perto
@@ -2437,7 +2468,8 @@ function guideFind(c) {
   r = r.map(t => t + (ly.off || 0)).filter((t, i, a) => t >= 0 && t < c.dur && (!i || t - a[i - 1] > 8));
   guideRep = { ly, r }; return r;
 }
-const guideMarks = c => c.meta.guide ? c.meta.guide.r : guideFind(c).map(t => guideSnap(c, t));
+const guideItems = c => c.meta.guide ? c.meta.guide.r.map((t, i) => ({ t, w: guideTxt((c.meta.guide.w || [])[i]) })) : guideFind(c).map(t => ({ t: guideSnap(c, t), w: '' }));
+const guideMarks = c => guideItems(c).filter(x => !x.w).map(x => x.t); // só os refrões
 // contagem: termina no primeiro tempo 1 depois que a música começa a soar
 function guideIntro() {
   const b = guideBeat(cur), from = offset; let on = cur.dur;
@@ -2462,11 +2494,14 @@ function guideSay(k, tSong, song, q) {
 function guideStop(only) { guideSrc = guideSrc.filter(s => { if (only && !s.song) return true; try { s.stop(); } catch (e) {} return false; }); if (!only) guideSong = null; }
 function guideRefs() { // "Refrão" cai de 1 a 2 segundos antes, em cima de uma batida
   const b = guideBeat(cur), end = guideSong ? guideSong.end || 0 : -1;
-  for (const q of runs) for (const t of guideMarks(cur)) {
-    if (t < q.a - .05 || t > q.b - .5) continue;
-    if (guideSong && q === runs[0] && t < end + 1.5) continue; // já anunciado na contagem
-    let a = t - 1.2; if (b) { let k = beatNear(b, t); while (t - beatTime(b, k) < .9) k--; a = beatTime(b, k); }
-    guideSay('refrao', a, true, q);
+  for (const q of runs) for (const { t, w } of guideItems(cur)) {
+    if (t < q.a - .05 || t > q.b - (w ? 0 : .5)) continue;
+    const k = guideKey(w), first = q === runs[0]; if (!guideBuf[k]) continue;
+    if (!w && guideSong && first && t < end + 1.5) continue; // já anunciado na contagem
+    const n = w ? guideBuf[k].duration + .15 : .9; // a fala digitada termina logo antes do ponto
+    let a = t - (w ? n : 1.2); if (b) { let i = beatNear(b, t); while (t - beatTime(b, i) < n) i--; a = beatTime(b, i); }
+    if (w && guideSong && first) a = Math.max(a, end); // não fala por cima da contagem
+    guideSay(k, a, true, q);
   }
 }
 function guidePlay(intro) {
@@ -2532,19 +2567,53 @@ function guideHold() { // espera o andamento; tocar de novo começa sem contagem
   setTimeout(() => { if (guideWait === c && cur === c) play(true); }, 12000);
 }
 function guideChanged() { guideUI(); if (cur && playing && guideOn()) { guideStop(true); guideRefs(); } }
+let vgSel = null; // fala escolhida para editar (o tempo dela)
 function guideUI() {
-  const M = cur ? guideMarks(cur) : [], on = guideOn(), hand = !!(cur && cur.meta.guide);
-  $('vgMarks').innerHTML = on && cur ? M.map(t => `<i style="left:${t / cur.dur * 100}%"></i>`).join('') : '';
+  const M = cur ? guideItems(cur) : [], on = guideOn(), hand = !!(cur && cur.meta.guide), nm = x => esc(x.w || 'Refrão');
+  if (vgSel !== null && !M.some(x => x.t === vgSel)) guidePick(null);
+  $('vgMarks').innerHTML = on && cur ? M.map(x => `<i class="${x.t > cur.dur * .85 ? 'fim' : ''}" style="left:${x.t / cur.dur * 100}%"><button data-t="${x.t}" class="${x.t === vgSel ? 'on' : ''}" title="Editar esta fala">${nm(x)}</button></i>`).join('') : '';
   $('vgOn').textContent = on ? 'LIGADA · toque para desligar' : 'DESLIGADA · toque para ligar'; $('vgOn').classList.toggle('on', on); $('vgOn').setAttribute('aria-checked', on);
-  $('vgMark').disabled = !cur; $('vgAuto').classList.toggle('hidden', !hand);
-  $('vgMsg').textContent = !cur ? 'Abra uma música para marcar o refrão.' : M.length ? (hand ? 'Refrões desta música:' : 'Refrões achados pela letra. Confira e, se precisar, corrija:') : 'Sem refrão marcado. Toque a música e aperte o botão acima bem na hora em que o refrão começar.';
-  $('vgList').innerHTML = M.map((t, i) => `<span><button data-go="${i}" title="Ouvir um pouco antes">${fmt(t)}</button><button data-rm="${i}" aria-label="Tirar o refrão de ${fmt(t)}">×</button></span>`).join('');
+  $('vgMark').disabled = $('vgPut').disabled = !cur; $('vgAuto').classList.toggle('hidden', !hand);
+  $('vgMsg').textContent = !cur ? 'Abra uma música para colocar as falas.' : M.length ? (hand ? 'Falas desta música (toque para editar):' : 'Refrões achados pela letra. Toque em um para trocar a fala:') : 'Nenhuma fala nesta música. Digite acima, ou toque a música e aperte o botão do refrão na hora em que ele começar.';
+  $('vgList').innerHTML = M.map((x, i) => `<span><button data-ed="${i}" class="${x.t === vgSel ? 'on' : ''}">${fmt(x.t)} · ${nm(x)}</button><button data-rm="${i}" aria-label="Apagar a fala de ${fmt(x.t)}">×</button></span>`).join('');
+  guideNeed();
 }
-function guideSave(r) {
-  const m = cur.meta; m.guide = { at: Date.now(), r: r.map(t => Math.round(t * 1e3) / 1e3).sort((a, b) => a - b) };
+function guidePick(t) { // abre uma fala no campo; null = fala nova
+  const x = t === null || !cur ? null : guideItems(cur).find(q => q.t === t); vgSel = x ? x.t : null;
+  $('vgTxt').value = x ? x.w || 'Refrão' : ''; $('vgEdT').textContent = x ? 'O que a voz fala em ' + fmt(x.t) : 'Digite o que a voz vai falar';
+  $('vgPut').textContent = x ? 'SALVAR' : 'COLOCAR NA LINHA BRANCA'; $('vgSelB').classList.toggle('hidden', !x);
+}
+function guideSave(M) {
+  const m = cur.meta; M = M.map(x => ({ t: Math.round(x.t * 1e3) / 1e3, w: x.w || '' })).sort((a, b) => a.t - b.t);
+  m.guide = { at: Date.now(), r: M.map(x => x.t) }; if (M.some(x => x.w)) m.guide.w = M.map(x => x.w);
   guideChanged(); if (songs.includes(m)) putSong(m).catch(() => {});
   if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
 }
+async function guidePut(t) { // salva o que está no campo no tempo t
+  if (!cur) return; const raw = $('vgTxt').value.trim(), w = guideTxt(raw), c = cur, sel = vgSel;
+  if (!raw) { toast('Digite o que a voz vai falar.'); return $('vgTxt').focus(); }
+  t = Math.round(t * 1e3) / 1e3;
+  delete guideFail[guideKey(w)]; guidePick(null); $('vgTxt').blur();
+  guideSave(guideItems(c).filter(x => x.t !== sel && Math.abs(x.t - t) > .3).concat({ t, w }));
+  toast('Em ' + fmt(t) + ' a voz vai falar “' + (w || 'Refrão') + '”.');
+  try { await guideVoice(w); } catch (e) { toast('A fala ficou salva, mas ainda sem som: ' + guideWhy(e)); }
+}
+$('vgPut').onclick = () => guidePut(vgSel !== null ? vgSel : position());
+$('vgMove').onclick = () => guidePut(position());
+$('vgNew').onclick = () => { guidePick(null); guideUI(); };
+$('vgDel').onclick = () => { const t = vgSel; guidePick(null); guideSave(guideItems(cur).filter(x => x.t !== t)); toast('Fala apagada.'); };
+$('vgTxt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('vgPut').click(); } });
+$('vgHear').onclick = async () => {
+  const raw = $('vgTxt').value.trim(); if (!raw) { toast('Digite o que a voz vai falar.'); return $('vgTxt').focus(); }
+  $('vgHear').disabled = true;
+  try {
+    audio(); if (ctx.state !== 'running') ctx.resume(); const b = await guideVoice(guideTxt(raw));
+    if (!guideBus) guideBus = auxBus('G'); guideBus.gain.value = guideGain();
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(guideBus); s.start();
+  } catch (e) { toast('Não deu para ouvir: ' + guideWhy(e)); }
+  $('vgHear').disabled = false;
+};
+$('vgMarks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !cur) return; $('vg').classList.remove('hidden'); guidePick(+b.dataset.t); guideUI(); });
 $('tguide').onclick = () => { $('vg').classList.toggle('hidden'); guideUI(); };
 $('vgX').onclick = () => $('vg').classList.add('hidden');
 $('vgOn').onclick = () => {
@@ -2554,13 +2623,13 @@ $('vgOn').onclick = () => {
 };
 $('vgMark').onclick = () => {
   if (!cur) return; if (!playing) return toast('Toque a música e aperte bem na hora em que o refrão começar.');
-  const t = guideSnap(cur, beatNow()); guideSave(guideMarks(cur).filter(x => Math.abs(x - t) > 4).concat(t)); toast('Refrão marcado em ' + fmt(t) + '.');
+  const t = guideSnap(cur, beatNow()); guideSave(guideItems(cur).filter(x => x.w ? Math.abs(x.t - t) > .3 : Math.abs(x.t - t) > 4).concat({ t, w: '' })); toast('Refrão marcado em ' + fmt(t) + '.');
 };
 $('vgList').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !cur) return; const M = guideMarks(cur);
-  if (b.dataset.rm) guideSave(M.filter((_, i) => i !== +b.dataset.rm)); else seek(Math.max(.1, M[+b.dataset.go] - 5));
+  const b = e.target.closest('button'); if (!b || !cur) return; const M = guideItems(cur);
+  if (b.dataset.rm) guideSave(M.filter((_, i) => i !== +b.dataset.rm)); else { const t = M[+b.dataset.ed].t; seek(Math.max(.1, t - 5)); guidePick(t); guideUI(); }
 });
-$('vgAuto').onclick = () => { if (!cur) return; const f = guideFind(cur).map(t => guideSnap(cur, t)); if (!f.length) return toast('A letra desta música não mostra onde é o refrão: marque com o botão.'); guideSave(f); };
+$('vgAuto').onclick = () => { if (!cur) return; const f = guideFind(cur).map(t => guideSnap(cur, t)); if (!f.length) return toast('A letra desta música não mostra onde é o refrão: marque com o botão.'); guideSave(guideItems(cur).filter(x => x.w).concat(f.map(t => ({ t, w: '' })))); };
 
 /* ---------- app instalável (celular e tablet) e tela fixa ---------- */
 const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
