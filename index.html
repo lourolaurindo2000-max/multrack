@@ -120,6 +120,9 @@ svg{display:block}
   <canvas id="wc"></canvas><div class="wgrip" id="wgrip" title="Arraste para deixar o gráfico mais fino ou mais alto; duplo clique volta ao normal"></div>
   <div class="wtag hidden" id="wtag"><span>I</span></div>
   <div class="wempty" id="wempty"><div><b>Solte um MP3 ou WAV aqui</b><br>ou toque aqui para escolher a música</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Escolher ou soltar música"></div>
+  <div id="edMarks"></div>
+  <div id="edSel" class="hidden"><button id="edA" aria-label="Começo do trecho"></button><button id="edB" aria-label="Fim do trecho"></button></div>
+  <button class="loopb edb" id="edBtn" title="Recortar a música" aria-label="Recortar a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.7 20 17M8.5 16.3 20 7"/></svg></button>
   <button class="loopb" id="loop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
   <div class="wsel hidden" id="wsel"></div>
   <div id="vgMarks"></div>
@@ -214,6 +217,13 @@ svg{display:block}
   <div class="lyt hidden" id="lyTapBar"><button id="lyTapGo"></button><button id="lyTapNo">Cancelar</button></div>
   <div id="lySize" title="Mudar o tamanho"></div>
 </section>
+<div class="wedw"><section class="wed hidden" id="wed" aria-label="Recortar a música">
+  <b id="edT"></b>
+  <span><button id="edCut">Cortar trecho</button><button id="edRep">Repetir trecho</button></span>
+  <span><button id="edStart">Começar aqui</button><button id="edEnd">Terminar aqui</button></span>
+  <span><button id="edUndo">Desfazer</button><button id="edAll">Música inteira</button><button id="edOk">Pronto</button></span>
+  <small>Puxe as duas alças para escolher o trecho. “Aqui” é a linha branca: toque no gráfico para mudar. A gravação original não é apagada.</small>
+</section></div>
 <section class="vg hidden" id="vg" role="dialog" aria-label="Voz guia">
   <div class="vgh"><b>Voz guia</b><button id="vgX" aria-label="Fechar a voz guia">×</button></div>
   <button id="vgOn" role="switch"></button>
@@ -386,6 +396,32 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 <style id="auxiliares">
 .strip.aux{background:linear-gradient(90deg,#37373c,#323236)}.strip.aux .tn{cursor:default}.strip.aux .fz{margin-bottom:0}
 .strip.aux .dl{white-space:nowrap;position:relative}.strip.aux .dl::after{content:"";position:absolute;inset:-6px -8px}.strip.aux .dl.one{background:linear-gradient(#54a9f5,#2f83d6);border-color:#1a4e84;color:#fff}
+</style>
+<style id="ordem">
+.card{-webkit-touch-callout:none}.set{position:relative}.set.moving{scroll-snap-type:none;cursor:grabbing}
+.card.mv{z-index:5;opacity:.93;transition:none}.card.mv .art{border-color:#fff;box-shadow:0 10px 26px #000b}
+</style>
+<style id="grafico">
+.wave{background:linear-gradient(#191b1f,#22252a 50%,#17191c);border-color:#0f1012;box-shadow:inset 0 2px 10px #0009,inset 0 -1px 0 #ffffff0a}
+.ph{top:0;bottom:0;width:2px;border-radius:2px;background:#fff;box-shadow:0 0 8px #8fd0ffcc,0 0 2px #000}
+.ph::before{content:"";position:absolute;top:0;left:50%;width:12px;height:9px;margin-left:-6px;background:#fff;clip-path:polygon(0 0,100% 0,100% 40%,50% 100%,0 40%)}
+.wtag{display:none}
+#vgMarks i{border-left:1.5px solid #f783acb0}#vgMarks i::after{padding:2px 7px;font-size:9px;letter-spacing:.06em;border-radius:0 6px 0 0;background:linear-gradient(#f783ac,#d6447a)}
+</style>
+<style id="recorte">
+.loopb.edb{right:56px}.loopb.edb::after,#loop::after{content:"";position:absolute;inset:-9px -5px}.loopb.edb.on{color:#241c00;background:#e3bd3a;border-color:#6b5a10}
+#edMarks{pointer-events:none}#edMarks i{position:absolute;top:0;bottom:0;font-style:normal}
+#edMarks .c{background:repeating-linear-gradient(135deg,#0b0b0ce0 0 7px,#2a2a2dd9 7px 14px)}
+#edMarks .r{bottom:auto;height:16px;background:#e3bd3acc;border-radius:0 0 4px 4px;color:#241c00;font:700 11px/16px Inter,sans-serif;text-align:center;overflow:hidden;white-space:nowrap}
+#edSel{position:absolute;top:0;bottom:0;background:#e3bd3a30;border:solid #e3bd3a;border-width:0 2px;pointer-events:none;z-index:4}
+#edSel button{pointer-events:auto;touch-action:none;position:absolute;top:0;bottom:0;width:44px;min-height:0;padding:0;background:none;border:0;box-shadow:none;cursor:ew-resize}
+#edSel button::after{content:"";position:absolute;top:50%;left:50%;width:16px;height:38px;margin:-19px 0 0 -8px;border-radius:5px;background:linear-gradient(90deg,transparent 6px,#241c00 6px 7px,transparent 7px 9px,#241c00 9px 10px,transparent 10px),#e3bd3a;box-shadow:0 1px 6px #000a}
+#edA{left:-23px}#edB{right:-23px}
+.wedw{position:relative;height:0;flex:none;z-index:14}
+.wed{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:#38383b;border-bottom:1px solid #141415;box-shadow:0 14px 30px #000a}
+.wed.hidden{display:none}.wed b{min-width:128px;font-size:14px;font-variant-numeric:tabular-nums}.wed span{display:flex;gap:6px}.wed button{padding:0 13px;font-size:14px;font-weight:600}
+.wed small{flex:1 1 100%;color:var(--mute);font-size:12px}
+#edCut{color:#ff8a80}#edRep{color:#ffe066}#edOk{background:linear-gradient(#54a9f5,#2f83d6);border-color:#1a4e84;color:#fff}
 </style>
 <style id="tablet">
 .foot:has(#eng:empty){display:none}
@@ -617,11 +653,15 @@ async function pmap(n, lim, fn) {
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
   // as cores da onda viajam junto da primeira faixa, sem precisar de coluna nova no banco
-  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {}, i === 0 && beatAt(m.beat) ? { beat: m.beat } : {}, i === 0 && m.guide ? { guide: m.guide } : {})) });
+  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {}, i === 0 && beatAt(m.beat) ? { beat: m.beat } : {}, i === 0 && m.guide ? { guide: m.guide } : {}, i === 0 && m.ord ? { ord: m.ord } : {}, i === 0 && m.edit ? { edit: m.edit } : {})) });
 // ajustes do click feitos à mão (o cálculo automático cada aparelho faz sozinho)
 const beatAt = b => b && b.v === BEAT_V && b.bpm > 0 ? b.at || (b.manual ? 1 : 0) : 0;
 const rowBeat = r => { const b = r.tracks && r.tracks[0] && r.tracks[0].beat; return beatAt(b) ? b : null; };
 const rowLyric = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].lyric; return c && Array.isArray(c.l) ? c : null; };
+const rowEdit = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].edit; return c && Array.isArray(c.ops) && Number.isFinite(c.at) ? c : null; };
+const rowOrd = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].ord; return c && Number.isFinite(c.n) && Number.isFinite(c.at) ? c : null; };
+// ordem do repertório: a escolhida à mão (ord = { at, n }); música nova entra no fim
+const bySet = (a, b) => (a.ord ? 0 : 1) - (b.ord ? 0 : 1) || (a.ord && b.ord ? a.ord.n - b.ord.n : 0) || a.created - b.created;
 const rowGuide = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].guide; return c && Array.isArray(c.r) && c.r.every(Number.isFinite) ? c : null; };
 const rowColors = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].colors; return c && Array.isArray(c.s) ? c : null; };
 const cloudTracks = m => sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(m).tracks }) });
@@ -647,6 +687,8 @@ async function cloudDownload(r) {
   if (rowLyric(r)) meta.lyric = rowLyric(r);
   if (rowBeat(r)) meta.beat = rowBeat(r);
   if (rowGuide(r)) meta.guide = rowGuide(r);
+  if (rowOrd(r)) meta.ord = rowOrd(r);
+  if (rowEdit(r)) meta.edit = rowEdit(r);
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -655,7 +697,7 @@ async function cloudDownload(r) {
     toast('☁ Recebendo “' + meta.name + '”… ' + (++done) + ' de ' + n + ' faixas');
   });
   await putSong(meta);
-  songs.push(meta); songs.sort((a, b) => a.created - b.created); renderSet();
+  songs.push(meta); songs.sort(bySet); renderSet();
   toast('☁ “' + meta.name + '” chegou da nuvem.');
 }
 const pendDel = () => { try { return JSON.parse(localStorage.getItem('mt-del') || '[]'); } catch (e) { return []; } };
@@ -710,8 +752,12 @@ async function cloudSync(quiet) {
         const rg = rowGuide(r), gR = rg ? rg.at : 0, gL = m.guide ? m.guide.at : 0; // refrões marcados: idem
         if (gR > gL) m.guide = rg;
         if (cur && cur.meta === m && (gR > gL || rl > ll)) guideChanged();
-        if (ra > la || rl > ll || bR > bL || gR > gL) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
-        if (la > ra || ll > rl || bL > bR || gL > gR) await cloudTracks(m).catch(() => {});
+        const ro = rowOrd(r), oR = ro ? ro.at : 0, oL = m.ord ? m.ord.at : 0; // lugar no repertório: idem
+        if (oR > oL) { m.ord = ro; songs.sort(bySet); }
+        const re = rowEdit(r), eR = re ? re.at : 0, eL = m.edit ? m.edit.at : 0; // recortes: idem (tocando, vale a partir do próximo play)
+        if (eR > eL) { m.edit = re; if (cur && cur.meta === m) { segAt = null; edUI(); } }
+        if (ra > la || rl > ll || bR > bL || gR > gL || oR > oL || eR > eL) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
+        if (la > ra || ll > rl || bL > bR || gL > gR || oL > oR || eL > eR) await cloudTracks(m).catch(() => {});
       }
     }
     renderSet();
@@ -763,7 +809,31 @@ let songs = [], cur = null;
 let playing = false, startAt = 0, offset = 0, sources = [], fading = false;
 let masterVol = 100;
 
-function position() { return playing ? Math.min(cur.dur, offset + Math.max(0, ctx.currentTime - startAt)) : offset; } // antes do startAt = contagem da voz guia
+/* recorte: a gravação fica inteira; o que muda é o caminho que o play percorre.
+   meta.edit = { at, ops: [{ k: 'cut'|'rep'|'start'|'end'|'all', a, b }] } → plan = trechos [{ a, b }] tocados em sequência
+   runs = os trechos do play de agora, com s = segundos depois do startAt */
+let runs = [], segAt = null;
+function plan(c, ops) {
+  c = c || cur; ops = lyTap ? [] : ops || (c.meta.edit ? c.meta.edit.ops : []);
+  ops = ops.slice(ops.map(o => o.k).lastIndexOf('all') + 1);
+  let L = [], at = 0; const D = c.dur, last = k => ops.filter(o => o.k === k).pop(), st = last('start'), en = last('end');
+  for (const o of ops.filter(o => o.k === 'rep').sort((x, y) => x.b - y.b)) { L.push([at, o.b], [o.a, o.b]); at = o.b; }
+  L.push([at, D]);
+  const cuts = ops.filter(o => o.k === 'cut').map(o => [o.a, o.b]); if (st) cuts.push([-1, st.a]); if (en) cuts.push([en.a, D + 1]);
+  for (const [a, b] of cuts) L = L.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(q => q[1] > q[0]));
+  const o = []; for (const [a, b] of L) { if (b - a < .05) continue; const p = o[o.length - 1]; if (p && Math.abs(p.b - a) < 1e-6) p.b = b; else o.push({ a, b }); }
+  if (en && o.length && Math.abs(o[o.length - 1].b - en.a) < 1e-6) o[o.length - 1].fade = true; // final antecipado termina suave
+  return o;
+}
+const edited = () => !!cur && !lyTap && !!cur.meta.edit && (P => P.length !== 1 || P[0].a > 0 || P[0].b < cur.dur)(plan());
+function planAt(P, t, hint) { // em que trecho cai o instante t; num pedaço cortado, vai para o próximo trecho
+  const ok = q => q && t >= q.a - .001 && t < q.b - .05; if (hint != null && ok(P[hint])) return [hint, t];
+  let i = P.findIndex(ok); if (i >= 0) return [i, t];
+  P.forEach((q, k) => { if (q.a > t && (i < 0 || q.a < P[i].a)) i = k; });
+  return i < 0 ? [0, P[0].a] : [i, P[i].a];
+}
+const runNow = () => { const e = ctx.currentTime - startAt; let i = 0; while (i + 1 < runs.length && e >= runs[i + 1].s) i++; return runs[i]; };
+function position() { if (!playing) return offset; const q = runNow(); return Math.min(q.b, q.a + Math.max(0, ctx.currentTime - startAt - q.s)); } // antes do startAt = contagem da voz guia
 const idle = [...STEMS.map(x => ({ name: x.name, color: x.color, vol: 100 })), { name: 'Original', color: '#8e8e93', vol: 100, mute: true }];
 function list() { return cur ? cur.tracks : idle; }
 function applyMix() {
@@ -792,23 +862,32 @@ function saveMix() {
 function play(direct) { // direct = sem contagem
   if (!cur) return;
   audio(); ctx.resume();
-  if (offset >= cur.dur - 0.05) offset = 0;
-  const count = !direct && guideOn() && offset < .05 && !lyTap;
+  const P = plan(); let si; [si, offset] = planAt(P, offset, segAt);
+  const count = !direct && guideOn() && si === 0 && offset < P[0].a + .05 && !lyTap;
   if (count && beatBusy === cur) return guideHold(); // o andamento ainda está sendo descoberto
   guideWait = null;
   const intro = count ? guideIntro() : null;
   fader.gain.cancelScheduledValues(ctx.currentTime); fader.gain.setValueAtTime(1, ctx.currentTime); fading = false; $('fade').classList.remove('on');
   const when = ctx.currentTime + 0.06 + (intro ? intro.lead : 0);
-  sources = cur.tracks.map(t => { const s = ctx.createBufferSource(); s.buffer = t.buf; s.connect(t.g); s.start(when, offset); return s; });
+  let len = 0; runs = P.slice(si).map((q, i) => { const o = { a: i ? q.a : offset, b: q.b, i: si + i, s: len, fade: q.fade }; len += o.b - o.a; return o; });
+  sources = cur.tracks.flatMap(t => runs.map((q, i) => {
+    const s = ctx.createBufferSource(); s.buffer = t.buf; const next = i + 1 < runs.length, at = when + q.s, end = at + q.b - q.a;
+    if (!i && !next && !q.fade) { s.connect(t.g); if (q.b >= cur.dur - .001) s.start(at, q.a); else s.start(at, q.a, q.b - q.a); return s; }
+    const g = ctx.createGain(), X = .012; g.connect(t.g); s.connect(g); // emenda sem estalo
+    if (i) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + X); }
+    if (next) { g.gain.setValueAtTime(1, end); g.gain.linearRampToValueAtTime(0, end + X); }
+    else if (q.fade) { g.gain.setValueAtTime(1, Math.max(at + X, end - 1.5)); g.gain.linearRampToValueAtTime(0, end); }
+    s.start(at, q.a, q.b - q.a + (next ? X : 0)); return s;
+  }));
   startAt = when; playing = true; ui();
   clickReset(); guidePlay(intro);
 }
 function stopAll() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; playing = false; clickStop(); guideStop(); }
-function pause() { if (!playing) return; offset = position(); stopAll(); ui(); }
-function seek(t) { if (!cur) return; const was = playing; if (was) stopAll(); offset = Math.max(0, Math.min(cur.dur, t)); if (was) play(); else ui(); }
+function pause() { if (!playing) return; offset = position(); segAt = runNow().i; stopAll(); ui(); }
+function seek(t) { if (!cur) return; const was = playing; if (was) stopAll(); segAt = null; offset = planAt(plan(), Math.max(0, Math.min(cur.dur, t)))[1]; if (was) play(); else ui(); }
 function toggle() { if (!cur) return; if (guideWait === cur) return play(true); playing ? pause() : play(); }
 function ended() {
-  stopAll(); offset = 0;
+  stopAll(); segAt = null; offset = plan()[0].a;
   if (prefs.loop) { play(true); return; }
   if (prefs.next) {
     const i = songs.findIndex(s => s.id === cur.meta.id);
@@ -838,22 +917,18 @@ function ui() {
 
 /* ---------- forma de onda ---------- */
 let peaks = null;
-function computePeaks(w) {
-  const src = cur.tracks.filter(t => roleOf(t) !== 'Original');
-  const use = src.length ? src : cur.tracks;
-  const out = new Float32Array(w);
-  for (const t of use) {
-    const L = t.buf.getChannelData(0), R = t.buf.numberOfChannels > 1 ? t.buf.getChannelData(1) : L, n = L.length, step = n / w;
-    for (let x = 0; x < w; x++) {
-      const a = Math.floor(x * step), b = Math.min(n, Math.floor((x + 1) * step)); let m = 0;
-      const inc = Math.max(1, Math.floor((b - a) / 300));
-      for (let i = a; i < b; i += inc) { const v = (Math.abs(L[i]) + Math.abs(R[i])) / 2; if (v > m) m = v; }
-      out[x] += m;
-    }
+// uma barra a cada ~5 px: pico (contorno) e força média (miolo) de cada pedaço da música
+function computePeaks(n) {
+  const src = cur.tracks.filter(t => roleOf(t) !== 'Original'), use = src.length ? src : cur.tracks, pk = new Float32Array(n), rm = new Float32Array(n);
+  const chs = use.map(t => [t.buf.getChannelData(0), t.buf.numberOfChannels > 1 ? t.buf.getChannelData(1) : t.buf.getChannelData(0)]), step = cur.dur * SR / n;
+  for (let x = 0; x < n; x++) {
+    const a = Math.floor(x * step), b = Math.floor((x + 1) * step), inc = Math.max(1, Math.floor((b - a) / 500)); let m = 0, q = 0, c = 0;
+    for (const [L, R] of chs) { let v1 = 0; for (let i = a, e = Math.min(b, L.length); i < e; i += inc) { const v = (Math.abs(L[i]) + Math.abs(R[i])) / 2; if (v > v1) v1 = v; q += v * v; c++; } m += v1; }
+    pk[x] = m; rm[x] = c ? Math.sqrt(q / c * chs.length) : 0;
   }
-  let mx = 0; for (const v of out) if (v > mx) mx = v;
-  if (mx > 0) for (let x = 0; x < w; x++) out[x] /= mx;
-  return out;
+  const top = Float32Array.from(pk).sort()[Math.floor((n - 1) * .985)] || 1; // um estalo isolado não achata o resto
+  for (let x = 0; x < n; x++) { pk[x] = Math.min(1, pk[x] / top) ** .85; rm[x] = Math.min(pk[x], Math.min(1, rm[x] * 1.6 / top) ** .85); }
+  return { n, pk, rm };
 }
 // cor de cada coluna pela frequência: grave = vermelho, médio = verde, agudo = violeta
 let freqC = null, freqFor = null;
@@ -875,32 +950,43 @@ function computeFreq(w) {
   const lo = ord[Math.floor(ord.length * .04)], hi = Math.max(lo + .5, ord[Math.floor((ord.length - 1) * .96)]);
   return Array.from(cen, v => v < 0 ? null : `hsl(${Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 280)} 90% 62%)`);
 }
+let wvLay = null; // as duas camadas prontas (a tocar / já tocado): a cada quadro só se cola a parte certa
+function waveLayers(w, h, dpr) {
+  const bw = Math.max(2, Math.round(3 * dpr)), st = bw + Math.max(1, Math.round(2 * dpr)), n = Math.max(10, Math.floor(w / st));
+  if (!peaks || peaks.n !== n) peaks = computePeaks(n);
+  if (prefs.freqCol && freqFor !== peaks) { freqC = computeFreq(n); freqFor = peaks; }
+  const paint = new Array(n).fill(null), sg = cur.meta.colors ? cur.meta.colors.s : [], mid = h * .53, amp = h * .41;
+  for (const q of sg) paint.fill(q.c, Math.max(0, Math.round(q.a / cur.dur * n)), Math.max(0, Math.min(n, Math.round(q.b / cur.dur * n))));
+  const lay = [0, 1].map(on => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    const grad = (A, B, C) => { const q = g.createLinearGradient(0, mid - amp, 0, mid + amp); q.addColorStop(0, A); q.addColorStop(.5, B); q.addColorStop(1, C); return q; };
+    const base = on ? grad('#b9e2ff', '#4aa8f7', '#2a6fc4') : grad('#7d8fa3', '#5b6d82', '#435264');
+    const bar = (x, a) => { a = Math.max(dpr, a); if (g.roundRect) { g.beginPath(); g.roundRect(x, mid - a, bw, a * 2, bw / 2); g.fill(); } else g.fillRect(x, mid - a, bw, a * 2); };
+    for (const q of sg) { const a = q.a / cur.dur * w, b = q.b / cur.dur * w; g.globalAlpha = on ? .2 : .12; g.fillStyle = q.c; g.fillRect(a, 0, b - a, h); g.globalAlpha = .9; g.fillRect(a, h - 2 * dpr, b - a, 2 * dpr); }
+    for (let i = 0; i < n; i++) {
+      const x = (i + .5) * w / n - bw / 2, col = paint[i] || (prefs.freqCol && freqC[i]); g.fillStyle = col || base;
+      g.globalAlpha = (on ? .5 : .38); bar(x, peaks.pk[i] * amp); g.globalAlpha = on ? 1 : col ? .72 : .9; bar(x, peaks.rm[i] * amp);
+    }
+    return c;
+  });
+  return { w, h, peaks, sg, song: cur, freq: !!prefs.freqCol, lay };
+}
 function drawWave() {
   const c = $('wc'), dpr = window.devicePixelRatio || 1, w = Math.max(50, Math.floor(c.clientWidth * dpr)), h = Math.max(20, Math.floor(c.clientHeight * dpr));
-  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; peaks = null; }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d'); g.clearRect(0, 0, w, h);
-  g.strokeStyle = '#2b2d31'; g.lineWidth = 1;
-  for (let x = 0; x < w; x += Math.round(w / 24)) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, h); g.stroke(); }
-  if (!cur) return;
-  if (!peaks || peaks.length !== w) peaks = computePeaks(w);
-  const p = cur.dur ? position() / cur.dur : 0, px = Math.floor(p * w), mid = h / 2;
-  if (prefs.freqCol && freqFor !== peaks) { freqC = computeFreq(w); freqFor = peaks; }
-  const paint = new Array(w).fill(null);
-  for (const q of (cur.meta.colors ? cur.meta.colors.s : [])) {
-    const a = Math.max(0, Math.round(q.a / cur.dur * w)), b = Math.min(w, Math.round(q.b / cur.dur * w));
-    if (b <= a) continue;
-    paint.fill(q.c, a, b); g.globalAlpha = .16; g.fillStyle = q.c; g.fillRect(a, 0, b - a, h);
-  }
-  for (let x = 0; x < w; x++) {
-    const a = Math.max(dpr * .6, peaks[x] * mid * .82), col = paint[x] || (prefs.freqCol && freqC[x]);
-    g.globalAlpha = col && x < px ? .55 : 1; // o que já tocou fica mais apagado
-    g.fillStyle = col || (x < px ? '#4d7ea8' : '#7fc0f5');
-    g.fillRect(x, mid - a, 1, a * 2);
-  }
-  g.globalAlpha = 1;
-  g.fillStyle = '#30d158'; g.fillRect(0, h - 3 * dpr, px, 2 * dpr);
+  if (!cur) { wvLay = null; return; }
+  // régua de tempo: um traço a cada 5 s, 10 s, 15 s, 30 s ou 1 min, conforme o espaço
+  const gap = [5, 10, 15, 30, 60, 120, 300].find(q => q / cur.dur * w >= 64 * dpr) || 600;
+  g.font = `500 ${Math.round(10 * dpr)}px Inter, system-ui, sans-serif`; g.textBaseline = 'top';
+  for (let t = gap; t < cur.dur; t += gap) { const x = Math.round(t / cur.dur * w); g.fillStyle = '#ffffff12'; g.fillRect(x, 0, Math.max(1, Math.round(dpr)), h); if (h > 56 * dpr) { g.fillStyle = '#8d97a3'; g.fillText(fmt(t), x + 4 * dpr, 3 * dpr); } }
+  const L = wvLay, sg = cur.meta.colors ? cur.meta.colors.s : null;
+  if (!L || L.w !== w || L.h !== h || L.song !== cur || L.peaks !== peaks || (sg ? L.sg !== sg : L.sg.length) || L.freq !== !!prefs.freqCol) wvLay = waveLayers(w, h, dpr);
+  const px = Math.max(0, Math.min(w, Math.round((cur.dur ? position() / cur.dur : 0) * w)));
+  if (px < w) g.drawImage(wvLay.lay[0], px, 0, w - px, h, px, 0, w - px, h);
+  if (px > 0) g.drawImage(wvLay.lay[1], 0, 0, px, h, 0, 0, px, h);
 }
-new ResizeObserver(() => { peaks = null; drawWave(); }).observe($('wave'));
+new ResizeObserver(() => drawWave()).observe($('wave'));
 /* altura do gráfico: arrastar a borda de baixo ou girar a roda em cima dele */
 function waveSize(h) {
   const max = Math.max(80, Math.min(420, innerHeight * .55));
@@ -1133,15 +1219,16 @@ function setCurrent(meta, tracks) {
   if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} });
   cur = { meta, tracks, dur: Math.max(...tracks.map(t => t.buf.duration)) };
   guideWait = null; chordsFor(cur); if (guideOn() && !CH_ON()) lyAuto(cur); clickTaps = []; beatFor(cur);
-  masterVol = meta.master ?? 100; offset = 0; peaks = null;
+  masterVol = meta.master ?? 100; segAt = null; offset = plan()[0].a; peaks = null; edOpen(false);
   buildMixer(); renderSet(); ui(); drawWave(); guideUI();
   const c = $('set').querySelector('.card.cur'); if (c) c.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
 }
 
 /* ---------- repertório ---------- */
 function artBg(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `radial-gradient(circle at 30% 20%,hsl(${h} 55% 42%),transparent 60%),linear-gradient(135deg,hsl(${h} 40% 22%),hsl(${(h + 60) % 360} 50% 10%))`; }
-let editing = false;
+let editing = false, mvD = null, mvEnd = 0;
 function renderSet() {
+  if (mvD && mvD.on) { mvD.late = true; return; } // não troca os cartões no meio do arrasto
   const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 12h14M13 6l6 6-6 6"/></svg>`;
   $('set').innerHTML = songs.map(s => `<button class="card${cur && cur.meta.id === s.id ? ' cur' : ''}" data-id="${esc(s.id)}">
       ${s.cover && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.cover) ? `<div class="art" style="background:#111 url(${s.cover}) center/cover"></div>` : `<div class="art" style="background:${artBg(s.name)}">${esc(s.name)}</div>`}
@@ -1174,13 +1261,57 @@ $('set').addEventListener('pointermove', e => {
 });
 for (const n of ['pointerup', 'pointercancel']) $('set').addEventListener(n, () => { if (!gripD) return; gripD = null; gripEnd = Date.now(); savePrefs(); });
 // soltar o cantinho não pode abrir a música
-$('set').addEventListener('click', e => { if (e.target.closest('.grip') || Date.now() - gripEnd < 80) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+$('set').addEventListener('click', e => { if (e.target.closest('.grip') || Date.now() - gripEnd < 80 || Date.now() - mvEnd < 350) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 $('set').addEventListener('dblclick', () => { if (Date.now() - gripEnd < 400) { cardSize(null); savePrefs(); } });
 $('set').addEventListener('wheel', e => { // Shift + roda (ou touchpad de lado) continua rolando a lista
   if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.target.closest('.card')) return;
   e.preventDefault(); const px = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1)));
   cardSize((prefs.cardW || cardW()) - px * .12); clearTimeout(gripT); gripT = setTimeout(savePrefs, 300);
 }, { passive: false });
+/* mudar a ordem: segurar o dedo na miniatura e arrastar (no mouse, é só arrastar) */
+const SET = $('set');
+function mvStart() {
+  const d = mvD; if (!d) return; d.on = true; clearTimeout(d.t); SET.classList.add('moving'); d.el.classList.add('mv');
+  d.left = d.el.offsetLeft; d.sc = SET.scrollLeft; d.x0 = d.x; try { SET.setPointerCapture(d.id); } catch (e) {}
+  if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+  const step = () => { // perto da beirada, a lista anda sozinha
+    if (mvD !== d) return; const r = SET.getBoundingClientRect(), v = d.x < r.left + 50 ? -9 : d.x > r.right - 50 ? 9 : 0;
+    if (v && d.moved) SET.scrollLeft += v; mvPlace(); requestAnimationFrame(step);
+  };
+  step();
+}
+function mvPlace() {
+  const d = mvD, el = d.el; let at = d.left + d.x - d.x0 + SET.scrollLeft - d.sc; const mid = at + el.offsetWidth / 2;
+  for (let p; (p = el.previousElementSibling) && p.matches('.card') && mid < p.offsetLeft + p.offsetWidth / 2;) el.after(p);
+  for (let n; (n = el.nextElementSibling) && n.matches('.card') && mid > n.offsetLeft + n.offsetWidth / 2;) el.before(n);
+  el.style.transform = `translateX(${at - el.offsetLeft}px) scale(1.05)`;
+}
+function mvStop(ok) {
+  const d = mvD; if (!d) return; clearTimeout(d.t); mvD = null; if (!d.on) return;
+  mvEnd = Date.now(); SET.classList.remove('moving');
+  const ids = [...SET.querySelectorAll('.card')].map(c => c.dataset.id), old = songs.map(s => s.id), pos = s => { const i = ids.indexOf(s.id); return i < 0 ? 1e6 + old.indexOf(s.id) : i; };
+  if (ok) { const L = songs.slice().sort((a, b) => pos(a) - pos(b)); if (L.some((s, i) => s.id !== old[i])) setOrder(L); }
+  const sc = SET.scrollLeft; renderSet(); SET.scrollLeft = sc;
+}
+function setOrder(L) {
+  const at = Date.now(); songs = L;
+  L.forEach((m, n) => { m.ord = { at, n }; putSong(m).catch(() => {}); if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); }); // sem internet, a próxima sincronização envia
+  toast('Ordem do repertório salva.');
+}
+SET.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.card'); if (!el || e.button !== 0 || !e.isPrimary || e.target.closest('.grip,.del,.pic')) return;
+  mvStop(false); mvD = { id: e.pointerId, el, x: e.clientX, y: e.clientY, x1: e.clientX, y1: e.clientY, touch: e.pointerType !== 'mouse' };
+  if (mvD.touch) mvD.t = setTimeout(mvStart, 380);
+});
+SET.addEventListener('pointermove', e => {
+  const d = mvD; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; const far = Math.hypot(e.clientX - d.x1, e.clientY - d.y1);
+  if (far > 6) d.moved = true;
+  if (!d.on && far > 9) { if (d.touch) mvStop(false); else { mvStart(); if (mvD) mvD.x0 = mvD.x1; } }
+});
+SET.addEventListener('pointerup', e => { if (mvD && e.pointerId === mvD.id) mvStop(true); });
+SET.addEventListener('pointercancel', e => { if (mvD && e.pointerId === mvD.id) mvStop(false); });
+SET.addEventListener('touchmove', e => { if (mvD && mvD.on && e.cancelable) e.preventDefault(); }, { passive: false }); // segurando, a lista não rola
+SET.addEventListener('contextmenu', e => { if (e.target.closest('.card')) e.preventDefault(); });
 $('edit').onclick = () => { editing = !editing; $('edit').classList.toggle('on', editing); renderSet(); if (editing) toast('Toque na capa para trocar a foto do cantor ou banda.'); };
 let picFor = null;
 $('picFile').onchange = async e => {
@@ -1489,7 +1620,7 @@ $('sepBtn').onclick = async () => {
     const pos = songs.findIndex(s => s.id === old.id);
     await removeSong(old);
     await saveNewSong(old.name, list, true, { artist: old.artist, coverUrl: old.cover });
-    const nu = cur.meta; songs = songs.filter(s => s !== nu); nu.created = old.created; songs.splice(pos < 0 ? songs.length : pos, 0, nu); putSong(nu).catch(() => {}); renderSet();
+    const nu = cur.meta; songs = songs.filter(s => s !== nu); nu.created = old.created; if (old.ord) nu.ord = old.ord; if (old.edit) nu.edit = old.edit; songs.splice(pos < 0 ? songs.length : pos, 0, nu); putSong(nu).catch(() => {}); renderSet();
     toast('Pronto! “' + old.name + '” separada em 5 faixas.');
   } catch (err) {
     hideProg();
@@ -1535,7 +1666,7 @@ $('cfmNo').onclick = () => { toDelete = null; toDelTrack = -1; $('cfm').classLis
 $('cfmYes').onclick = async () => {
   if (toDelTrack >= 0) { const i = toDelTrack; toDelTrack = -1; $('cfm').classList.add('hidden'); $('cfm').querySelector('h2').textContent = 'Apagar música?'; return deleteTrack(i); }
   const m = toDelete; toDelete = null; $('cfm').classList.add('hidden'); if (!m) return;
-  if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; buildMixer(); ui(); drawWave(); guideUI(); }
+  if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; segAt = null; edOpen(false); buildMixer(); ui(); drawWave(); guideUI(); }
   await removeSong(m); renderSet(); toast('“' + m.name + '” apagada' + (cloudOn() ? ' deste e dos outros aparelhos.' : '.'));
 };
 /* ---------- entradas ---------- */
@@ -2157,7 +2288,7 @@ function clickUI() {
   $('clkCount').querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', !!b && +x.dataset.m === b.meter));
   const n = b ? b.meter : 4; if ($('clkDots').children.length !== n) $('clkDots').innerHTML = Array.from({ length: n }, (_, i) => `<i>${i + 1}</i>`).join('');
 }
-let clickBus = null, clickNext = null, clickOsc = [], clickTimer = null, clickStartAt = -1, clickTaps = [];
+let clickBus = null, clickNext = null, clickRun = 0, clickOsc = [], clickTimer = null, clickStartAt = -1, clickTaps = [];
 function clickGain() { const v = auxVol('C') / 100; return v * v * 1.2; }
 function clickStop() { clickOsc.forEach(o => { try { o.stop(); } catch (e) {} }); clickOsc = []; clickNext = null; }
 function clickReset() { clickStop(); clickStartAt = -1; }
@@ -2185,9 +2316,13 @@ function clickTick() {
   const b = cur.meta.beat, per = 60 / b.bpm, now = ctx.currentTime, ahead = 0.15;
   if (!clickBus) { clickBus = auxBus('C'); }
   clickBus.gain.value = clickGain();
-  if (clickStartAt !== startAt || clickNext == null) { clickStartAt = startAt; const songNow = offset + Math.max(0, now - startAt); clickNext = beatIndexAt(b, songNow); }
+  if (clickStartAt !== startAt || clickNext == null) { clickStartAt = startAt; clickRun = runs.indexOf(runNow()); clickNext = beatIndexAt(b, position()); }
   for (;;) {
-    const tSong = beatTime(b, clickNext), tCtx = startAt + (tSong - offset);
+    const q = runs[clickRun]; if (!q) break; const tSong = beatTime(b, clickNext), tCtx = startAt + q.s + tSong - q.a;
+    if (tSong >= q.b - .02) { // acabou este trecho: segue do começo do próximo
+      if (startAt + q.s + q.b - q.a > now + ahead) break;
+      clickRun++; if (runs[clickRun]) clickNext = beatIndexAt(b, runs[clickRun].a - .02); continue;
+    }
     if (tCtx > now + ahead) break;
     if (tCtx >= now - 0.01 && tSong >= 0 && tSong <= cur.dur) {
       const acc = beatAcc(b, clickNext) === 0;
@@ -2305,20 +2440,20 @@ function guideFind(c) {
 const guideMarks = c => c.meta.guide ? c.meta.guide.r : guideFind(c).map(t => guideSnap(c, t));
 // contagem: termina no primeiro tempo 1 depois que a música começa a soar
 function guideIntro() {
-  const b = guideBeat(cur); let on = cur.dur;
-  for (const t of cur.tracks) { const d = t.buf.getChannelData(0); for (let i = 0, e = Math.min(d.length, on * SR); i < e; i += 8) if (Math.abs(d[i]) > .02) { on = i / SR; break; } }
-  if (on >= cur.dur) on = 0;
+  const b = guideBeat(cur), from = offset; let on = cur.dur;
+  for (const t of cur.tracks) { const d = t.buf.getChannelData(0); for (let i = Math.floor(from * SR), e = Math.min(d.length, on * SR); i < e; i += 8) if (Math.abs(d[i]) > .02) { on = i / SR; break; } }
+  if (on >= cur.dur) on = from;
   const marks = guideMarks(cur), first = t => marks.some(m => Math.abs(m - t) < 1.5) ? 'refrao' : 'intro';
-  if (!b) return { lead: Math.max(0, 1 - on), cues: [[on - 1, first(on)]] };
-  let k = beatIndexAt(b, Math.max(0, on - .12)); while (beatAcc(b, k)) k++;
+  if (!b) return { lead: Math.max(0, 1 - on + from), cues: [[on - 1, first(on)]] };
+  let k = beatIndexAt(b, Math.max(from ? from - .03 : 0, on - .12)); while (beatAcc(b, k)) k++;
   const T = beatTime(b, k), per = beatTime(b, k + 1) - T, N = b.meter === 2 ? 4 : b.meter, cues = [];
   const say = Math.ceil(.8 / per), a = T - (N + say) * per; // 1, 2, 3, 4… “Intro” e a música entra
   for (let j = 0; j < N; j++) cues.push([a + j * per, String(j + 1)]);
   cues.push([T - say * per, first(T)]);
-  return { lead: Math.max(0, .02 - a), end: T, cues };
+  return { lead: Math.max(0, .02 + from - a), end: T, cues };
 }
-function guideSay(k, tSong, song) {
-  const b = guideBuf[k], at = startAt + tSong - offset; if (!b || at < ctx.currentTime - .02) return;
+function guideSay(k, tSong, song, q) {
+  q = q || runs[0]; const b = guideBuf[k], at = startAt + q.s + tSong - q.a; if (!b || at < ctx.currentTime - .02) return;
   if (!guideBus) { guideBus = auxBus('G'); } // fora do Master e do fade
   guideBus.gain.value = guideGain();
   const s = ctx.createBufferSource(); s.buffer = b; s.connect(guideBus); s.start(Math.max(at, ctx.currentTime)); s.word = k; s.song = song;
@@ -2327,10 +2462,11 @@ function guideSay(k, tSong, song) {
 function guideStop(only) { guideSrc = guideSrc.filter(s => { if (only && !s.song) return true; try { s.stop(); } catch (e) {} return false; }); if (!only) guideSong = null; }
 function guideRefs() { // "Refrão" cai de 1 a 2 segundos antes, em cima de uma batida
   const b = guideBeat(cur), end = guideSong ? guideSong.end || 0 : -1;
-  for (const t of guideMarks(cur)) {
-    if (guideSong && t < end + 1.5) continue; // já anunciado na contagem
+  for (const q of runs) for (const t of guideMarks(cur)) {
+    if (t < q.a - .05 || t > q.b - .5) continue;
+    if (guideSong && q === runs[0] && t < end + 1.5) continue; // já anunciado na contagem
     let a = t - 1.2; if (b) { let k = beatNear(b, t); while (t - beatTime(b, k) < .9) k--; a = beatTime(b, k); }
-    guideSay('refrao', a, true);
+    guideSay('refrao', a, true, q);
   }
 }
 function guidePlay(intro) {
@@ -2338,6 +2474,59 @@ function guidePlay(intro) {
   guideSong = intro; if (intro) for (const [t, k] of intro.cues) guideSay(k, t);
   guideRefs();
 }
+/* ---------- recortar: tesoura no gráfico ---------- */
+let edS = null, edD = null; // trecho escolhido { a, b } / alça sendo puxada
+const edOps = () => cur && cur.meta.edit ? cur.meta.edit.ops : [];
+function edUI() {
+  const on = !!edS && !!cur, pc = t => t / cur.dur * 100 + '%';
+  $('edBtn').classList.toggle('hidden', !cur); $('edBtn').classList.toggle('on', on); $('wed').classList.toggle('hidden', !on); $('edSel').classList.toggle('hidden', !on);
+  if (!cur) { $('edMarks').innerHTML = ''; return; }
+  const P = plan(), box = (a, b, c, x) => `<i class="${c}" style="left:${pc(a)};width:${pc(b - a)}">${x || ''}</i>`; let h = '', at = 0;
+  for (const q of P.slice().sort((x, y) => x.a - y.a)) { if (q.a > at + .01) h += box(at, q.a, 'c'); at = Math.max(at, q.b); }
+  if (at < cur.dur - .01) h += box(at, cur.dur, 'c');
+  const ops = edOps().slice(edOps().map(o => o.k).lastIndexOf('all') + 1), reps = {};
+  ops.filter(o => o.k === 'rep').forEach(o => { const k = o.a + '|' + o.b; (reps[k] = reps[k] || { o, n: 1 }).n++; });
+  for (const k in reps) h += box(reps[k].o.a, reps[k].o.b, 'r', reps[k].n + '×');
+  $('edMarks').innerHTML = h;
+  if (!on) return;
+  $('edSel').style.left = pc(edS.a); $('edSel').style.width = pc(edS.b - edS.a);
+  $('edT').textContent = 'De ' + fmt(edS.a) + ' até ' + fmt(edS.b);
+  $('edUndo').disabled = !edOps().length; $('edAll').disabled = !edited();
+}
+function edOpen(v) {
+  edD = null; edS = null;
+  if (v && cur) { const p = position(), n = Math.min(cur.dur * .15, 16), a = Math.max(0, Math.min(cur.dur - n, p)); edS = { a: guideSnap(cur, a), b: guideSnap(cur, a + n) }; if (edS.b - edS.a < .3) edS = { a, b: a + n }; }
+  edUI();
+}
+function edSave(ops, hear) {
+  const m = cur.meta; if (!plan(cur, ops).length) return toast('Assim não sobraria nada da música.');
+  m.edit = { at: Date.now(), ops: ops.slice(-60) }; if (songs.includes(m)) putSong(m).catch(() => {});
+  if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
+  if (playing) { const p = position(); stopAll(); segAt = null; offset = p; play(true); } else seek(hear != null ? Math.max(0, hear) : offset);
+  edUI(); return true;
+}
+const edAdd = (o, hear, msg) => { if (edSave(edOps().concat([o]), hear)) toast(msg + (playing ? '' : ' Toque no play para ouvir a emenda.')); };
+const rd = t => Math.round(t * 1e4) / 1e4;
+$('edBtn').onclick = () => edOpen(!edS); $('edOk').onclick = () => edOpen(false);
+$('edCut').onclick = () => edAdd({ k: 'cut', a: rd(edS.a), b: rd(edS.b) }, edS.a - 4, 'Trecho cortado.');
+$('edRep').onclick = () => edAdd({ k: 'rep', a: rd(edS.a), b: rd(edS.b) }, edS.b - 4, 'O trecho vai tocar de novo.');
+$('edStart').onclick = () => { const t = guideSnap(cur, position()); edAdd({ k: 'start', a: rd(t) }, t, 'A música começa em ' + fmt(t) + '.'); };
+$('edEnd').onclick = () => { const t = position(); if (t < 1) return toast('Toque no gráfico no ponto em que a música deve terminar.'); edAdd({ k: 'end', a: rd(t) }, t - 6, 'A música termina em ' + fmt(t) + '.'); };
+$('edUndo').onclick = () => { if (edOps().length && edSave(edOps().slice(0, -1))) toast('Último recorte desfeito.'); };
+$('edAll').onclick = () => { if (edSave(edOps().concat([{ k: 'all' }]))) toast('A música voltou a ser inteira.'); };
+for (const id of ['edA', 'edB']) {
+  const h = $(id), k = id === 'edA' ? 'a' : 'b';
+  h.addEventListener('pointerdown', e => { if (e.button !== 0 || !edS) return; e.preventDefault(); e.stopPropagation(); edD = { id: e.pointerId, k, x: e.clientX, t: edS[k] }; h.setPointerCapture(e.pointerId); });
+  h.addEventListener('pointermove', e => {
+    if (!edD || e.pointerId !== edD.id || edD.k !== k || !edS) return; const t = edD.t + (e.clientX - edD.x) / $('wave').clientWidth * cur.dur;
+    edS[k] = k === 'a' ? Math.max(0, Math.min(edS.b - .5, t)) : Math.min(cur.dur, Math.max(edS.a + .5, t)); edUI();
+  });
+  for (const n of ['pointerup', 'pointercancel']) h.addEventListener(n, e => { // solta no tempo 1 mais perto, para a emenda não quebrar o ritmo
+    e.stopPropagation(); if (!edD || !edS) return; edD = null; const t = edS[k], far = k === 'b' && t > cur.dur - 1 ? cur.dur : k === 'a' && t < .3 ? 0 : Math.min(cur.dur, guideSnap(cur, t));
+    if (k === 'a' ? far < edS.b - .4 : far > edS.a + .4) edS[k] = far; edUI();
+  });
+}
+
 function guideHold() { // espera o andamento; tocar de novo começa sem contagem
   const c = guideWait = cur; toast('Preparando a contagem… Toque no play de novo para começar sem ela.');
   setTimeout(() => { if (guideWait === c && cur === c) play(true); }, 12000);
@@ -2393,11 +2582,13 @@ let lastDraw = 0;
 function frame(ts) {
   if (cur) {
     const p = position();
-    if (playing && p >= cur.dur - 0.02) ended();
-    $('pos').textContent = fmt2(p);
-    $('dur').textContent = fmt(p) + ' / ' + fmt(cur.dur);
+    if (playing) { const q = runs[runs.length - 1]; if (ctx.currentTime - startAt >= q.s + q.b - q.a - .02) ended(); }
+    let el = p, tot = cur.dur;
+    if (edited()) { const P = plan(), i = playing ? runNow().i : planAt(P, p, segAt)[0]; tot = P.reduce((a, q) => a + q.b - q.a, 0); el = P.slice(0, i).reduce((a, q) => a + q.b - q.a, 0) + Math.max(0, p - P[i].a); }
+    $('pos').textContent = fmt2(el);
+    $('dur').textContent = fmt(el) + ' / ' + fmt(tot);
     $('ph').style.left = (cur.dur ? p / cur.dur * 100 : 0) + '%';
-    if (ts - lastDraw > 250 || scrub) { drawWave(); lastDraw = ts; }
+    if (ts - lastDraw > (playing ? 45 : 250) || scrub) { drawWave(); lastDraw = ts; }
     cur.tracks.forEach((t, i) => {
       const v = playing ? meterH(peakOf(t.an)) : 0; t.lvl = Math.max(v, t.lvl - 2.5);
       const el = $('mt' + i); if (el) el.style.height = t.lvl + '%';
@@ -2419,7 +2610,7 @@ requestAnimationFrame(frame);
     fileBlocked = !ok;
     if (fileBlocked) $('fileWarn').classList.remove('hidden');
   }
-  songs = (await allSongs()).sort((a, b) => a.created - b.created);
+  songs = (await allSongs()).sort(bySet);
   renderSet();
   if (cloudOn()) {
     cloudSync(false);
