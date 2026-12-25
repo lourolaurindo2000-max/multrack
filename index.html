@@ -122,6 +122,7 @@ svg{display:block}
   <div class="wempty" id="wempty"><div><b>Solte um MP3 ou WAV aqui</b><br>ou toque aqui para escolher a música</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Escolher ou soltar música"></div>
   <button class="loopb" id="loop" aria-label="Repetir a música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8z"/></svg></button>
   <div class="wsel hidden" id="wsel"></div>
+  <div id="vgMarks"></div>
   <div class="ph" id="ph"></div>
 </section>
 
@@ -190,14 +191,12 @@ svg{display:block}
 .clk .bpm{min-width:92px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .clk .bpm small{font-size:11px;color:var(--mute);font-weight:600;margin-left:3px}
 .clk input[type=range]{width:clamp(110px,18vw,200px);accent-color:var(--yel)}
-.clk .vol{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:600}
 .dots{display:flex;gap:6px;margin-left:auto}.dots i{width:14px;height:14px;border-radius:50%;background:#2a2a2d}
 .dots i.on{background:var(--yel);box-shadow:0 0 10px var(--yel)}.dots i.on.acc{background:#ff9f0a;box-shadow:0 0 12px #ff9f0a}
 #tclick.on{color:var(--yel);border-color:var(--yel);box-shadow:0 0 12px #ffd60a55}
 </style>
 <section class="clk hidden" id="clickBar" aria-label="Click (metrônomo)">
   <span class="lb">CLICK</span>
-  <label class="vol">VOL <input type="range" id="clkVol" min="0" max="100" step="1" aria-label="Volume do click"></label>
   <span class="cg"><button id="clkMinus" aria-label="Diminuir o andamento">−</button><div class="bpm" id="clkBpm">–<small>BPM</small></div><button id="clkPlus" aria-label="Aumentar o andamento">+</button></span>
   <span class="cg"><button id="clkHalf" title="Metade do andamento">½</button><button id="clkDbl" title="Dobro do andamento">×2</button></span>
   <span class="cg cnt4" id="clkCount" role="group" aria-label="Contagem do compasso"><button data-m="2">1-2</button><button data-m="3">1-2-3</button><button data-m="4">1-2-3-4</button><button data-m="6" title="Contar até 6">1…6</button></span>
@@ -215,6 +214,14 @@ svg{display:block}
   <div class="lyt hidden" id="lyTapBar"><button id="lyTapGo"></button><button id="lyTapNo">Cancelar</button></div>
   <div id="lySize" title="Mudar o tamanho"></div>
 </section>
+<section class="vg hidden" id="vg" role="dialog" aria-label="Voz guia">
+  <div class="vgh"><b>Voz guia</b><button id="vgX" aria-label="Fechar a voz guia">×</button></div>
+  <button id="vgOn" role="switch"></button>
+  <button id="vgMark">O REFRÃO COMEÇA AGORA</button>
+  <p id="vgMsg"></p>
+  <div id="vgList"></div>
+  <button id="vgAuto">Achar o refrão pela letra</button>
+</section>
 <main class="mix">
   <div class="strips" id="strips"></div>
   <div class="side">
@@ -226,6 +233,7 @@ svg{display:block}
       <button id="tnext" aria-label="Avançar sozinho para a próxima música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 7.5a4.5 4.5 0 1 0 0 9M15 16.5a4.5 4.5 0 1 0 0-9M8 12h8"/></svg></button>
       <button id="tchord" aria-label="Mostrar ou esconder a cifra com a letra">CIFRA</button>
       <button id="tclick" aria-label="Ligar ou desligar o click (metrônomo)">CLICK</button>
+      <button id="tguide" aria-label="Voz guia: contagem no começo e aviso do refrão">VOZ<br>GUIA</button>
     </div>
     <div id="mstrip" style="display:flex"></div>
   </div>
@@ -233,7 +241,7 @@ svg{display:block}
 <div class="mgrip hidden" id="mgrip" title="Arraste para deixar os faders mais curtos ou mais altos; duplo clique volta ao normal"></div>
 
 <style>
-.marq{overflow:hidden;white-space:nowrap;background:#0e0e0f;border-top:1px solid #1a1a1c;padding:7px 0;font-size:13px;font-weight:500;color:#c7c7cc}
+.marq{overflow:hidden;white-space:nowrap;background:#0e0e0f;border-top:1px solid #1a1a1c;padding:4px 0;font-size:10px;font-weight:500;color:#c7c7cc}
 .marq div{display:inline-block;padding-left:100%;animation:marq 80s linear infinite}
 .marq b{color:var(--acc);font-weight:600}
 @keyframes marq{to{transform:translateX(-100%)}}
@@ -363,6 +371,22 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 .foot,.marq{background:#252527;border-color:#19191a;color:#9b9ba1}.marq{color:#c7c7cc}
 @media (hover:hover){.strip:hover{background:linear-gradient(90deg,#48484d,#424247)}.strip:hover .db{color:#fff}.tb:hover:not(:disabled):not(.on):not(.sep),.tools button:hover:not(.on){background:linear-gradient(#66666a,#525256)}}
 </style>
+<style id="vozguia">
+.vg{position:fixed;z-index:16;right:12px;bottom:44px;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#38383b;border:1px solid #141415;border-radius:14px;box-shadow:0 16px 50px #000d}
+.vg.hidden{display:none}.vg>*{flex:none}
+.vgh{display:flex;align-items:center;justify-content:space-between;font-size:17px}.vgh button{width:44px;font-size:18px}
+#vgOn{font-weight:700}#vgOn.on,#tguide.on{background:linear-gradient(#f783ac,#d6447a);border-color:#7d2446;color:#fff}
+#vgMark{min-height:54px;font-weight:700}
+.vg p{margin:0;font-size:13px;color:var(--mute)}
+#vgList{display:flex;flex-wrap:wrap;gap:6px}#vgList span{display:flex}#vgList button{padding:0 11px;font-size:14px;font-variant-numeric:tabular-nums}
+#vgList button:first-child{border-radius:8px 0 0 8px}#vgList button:last-child{border-radius:0 8px 8px 0;margin-left:-1px;color:#ff8a80}
+#vgMarks i{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #f783ac;pointer-events:none}
+#vgMarks i::after{content:"REFRÃO";position:absolute;left:0;bottom:0;padding:1px 5px;font:700 10px/1.4 Inter,sans-serif;color:#fff;background:#d6447a;border-radius:0 4px 0 0}
+</style>
+<style id="auxiliares">
+.strip.aux{background:linear-gradient(90deg,#37373c,#323236)}.strip.aux .tn{cursor:default}.strip.aux .fz{margin-bottom:0}
+.strip.aux .dl{white-space:nowrap;position:relative}.strip.aux .dl::after{content:"";position:absolute;inset:-6px -8px}.strip.aux .dl.one{background:linear-gradient(#54a9f5,#2f83d6);border-color:#1a4e84;color:#fff}
+</style>
 <style id="tablet">
 .foot:has(#eng:empty){display:none}
 /* tablet: tudo cabe na altura exata da tela, sem rolar; o letreiro dos direitos autorais fica sempre visível */
@@ -390,6 +414,7 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
 @media (min-width:590px) and (min-height:420px) and (max-height:820px){
  .tab .tools,.tab .mix.hsz .tools{width:124px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(40px,58px);align-content:start;gap:7px;padding:8px 7px}
  .tab .tools button,.tab .mix.hsz .tools button{width:auto;height:auto}
+ .tab .strips .strip{flex-basis:98px}
  .tab .clk .lb{display:none}.tab .clk{gap:8px}.tab .clk input[type=range]{width:clamp(80px,9vw,160px)}
  .tab .clk button{padding:0 9px}.tab .clk .bpm{min-width:84px}.tab .clk .dots{gap:4px}.tab .clk .dots i{width:26px;height:26px}
 }
@@ -397,7 +422,7 @@ button{background:linear-gradient(#5a5a5e,#47474b);border-color:#1d1d1f;box-shad
  .tab .foot{display:none}
  .tab .card{flex-basis:clamp(110px,14vw,150px)}
  .tab .set{padding-bottom:6px}
- .tab .marq{padding:5px 0}
+ .tab .marq{padding:3px 0}
  .tab .strip{padding:8px 0 6px}
  .tab .clk{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}.tab .clk>*{flex:none}.tab .ckg{display:none}
 }
@@ -499,6 +524,7 @@ if (matchMedia('(pointer:coarse)').matches || /Android|iPad|iPhone/.test(navigat
 <div class="drop hidden" id="drop">Solte para adicionar<input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" id="dropFile" aria-label="Soltar música"></div>
 <div class="toast hidden" id="toast" role="status"></div>
 
+<script src="voz-guia.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -591,11 +617,12 @@ async function pmap(n, lim, fn) {
 }
 const cloudRow = m => ({ id: m.id, name: m.name, artist: m.artist || '', cover: m.cover || null, dur: m.dur, separated: !!m.separated, created: m.created,
   // as cores da onda viajam junto da primeira faixa, sem precisar de coluna nova no banco
-  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {}, i === 0 && beatAt(m.beat) ? { beat: m.beat } : {})) });
+  tracks: m.tracks.map((t, i) => Object.assign({ name: t.name, orig: t.orig || '', color: t.color, mute: !!t.mute }, i === 0 && m.colors ? { colors: m.colors } : {}, i === 0 && m.lyric ? { lyric: m.lyric } : {}, i === 0 && beatAt(m.beat) ? { beat: m.beat } : {}, i === 0 && m.guide ? { guide: m.guide } : {})) });
 // ajustes do click feitos à mão (o cálculo automático cada aparelho faz sozinho)
 const beatAt = b => b && b.v === BEAT_V && b.bpm > 0 ? b.at || (b.manual ? 1 : 0) : 0;
 const rowBeat = r => { const b = r.tracks && r.tracks[0] && r.tracks[0].beat; return beatAt(b) ? b : null; };
 const rowLyric = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].lyric; return c && Array.isArray(c.l) ? c : null; };
+const rowGuide = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].guide; return c && Array.isArray(c.r) && c.r.every(Number.isFinite) ? c : null; };
 const rowColors = r => { const c = r.tracks && r.tracks[0] && r.tracks[0].colors; return c && Array.isArray(c.s) ? c : null; };
 const cloudTracks = m => sb('/rest/v1/mt_songs?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ tracks: cloudRow(m).tracks }) });
 async function cloudUpload(m) {
@@ -619,6 +646,7 @@ async function cloudDownload(r) {
   if (rowColors(r)) meta.colors = rowColors(r);
   if (rowLyric(r)) meta.lyric = rowLyric(r);
   if (rowBeat(r)) meta.beat = rowBeat(r);
+  if (rowGuide(r)) meta.guide = rowGuide(r);
   const n = meta.tracks.length; let done = 0;
   toast('☁ Recebendo “' + meta.name + '”… 0 de ' + n + ' faixas');
   await pmap(n, 3, async i => {
@@ -678,9 +706,12 @@ async function cloudSync(quiet) {
         if (ra > la) m.colors = rc;
         if (rl > ll) m.lyric = ry;
         const rb = rowBeat(r), bR = beatAt(rb), bL = beatAt(m.beat); // click: idem
-        if (bR > bL) { m.beat = rb; if (cur && cur.meta === m) { beatTok++; clickUI(); clickReset(); } }
-        if (ra > la || rl > ll || bR > bL) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
-        if (la > ra || ll > rl || bL > bR) await cloudTracks(m).catch(() => {});
+        if (bR > bL) { m.beat = rb; if (cur && cur.meta === m) { beatTok++; beatBusy = null; clickUI(); clickReset(); guideChanged(); if (guideWait === cur) play(); } }
+        const rg = rowGuide(r), gR = rg ? rg.at : 0, gL = m.guide ? m.guide.at : 0; // refrões marcados: idem
+        if (gR > gL) m.guide = rg;
+        if (cur && cur.meta === m && (gR > gL || rl > ll)) guideChanged();
+        if (ra > la || rl > ll || bR > bL || gR > gL) { await putSong(m).catch(() => {}); if (cur && cur.meta === m) { if (ra > la) drawWave(); if (rl > ll && !lyTap) lyRender(); } }
+        if (la > ra || ll > rl || bL > bR || gL > gR) await cloudTracks(m).catch(() => {});
       }
     }
     renderSet();
@@ -732,7 +763,7 @@ let songs = [], cur = null;
 let playing = false, startAt = 0, offset = 0, sources = [], fading = false;
 let masterVol = 100;
 
-function position() { return playing ? Math.min(cur.dur, offset + (ctx.currentTime - startAt)) : offset; }
+function position() { return playing ? Math.min(cur.dur, offset + Math.max(0, ctx.currentTime - startAt)) : offset; } // antes do startAt = contagem da voz guia
 const idle = [...STEMS.map(x => ({ name: x.name, color: x.color, vol: 100 })), { name: 'Original', color: '#8e8e93', vol: 100, mute: true }];
 function list() { return cur ? cur.tracks : idle; }
 function applyMix() {
@@ -758,23 +789,27 @@ function saveMix() {
     putSong(cur.meta).catch(() => {});
   }, 400);
 }
-function play() {
+function play(direct) { // direct = sem contagem
   if (!cur) return;
   audio(); ctx.resume();
   if (offset >= cur.dur - 0.05) offset = 0;
+  const count = !direct && guideOn() && offset < .05 && !lyTap;
+  if (count && beatBusy === cur) return guideHold(); // o andamento ainda está sendo descoberto
+  guideWait = null;
+  const intro = count ? guideIntro() : null;
   fader.gain.cancelScheduledValues(ctx.currentTime); fader.gain.setValueAtTime(1, ctx.currentTime); fading = false; $('fade').classList.remove('on');
-  const when = ctx.currentTime + 0.06;
+  const when = ctx.currentTime + 0.06 + (intro ? intro.lead : 0);
   sources = cur.tracks.map(t => { const s = ctx.createBufferSource(); s.buffer = t.buf; s.connect(t.g); s.start(when, offset); return s; });
   startAt = when; playing = true; ui();
-  clickReset();
+  clickReset(); guidePlay(intro);
 }
-function stopAll() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; playing = false; clickStop(); }
+function stopAll() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; playing = false; clickStop(); guideStop(); }
 function pause() { if (!playing) return; offset = position(); stopAll(); ui(); }
 function seek(t) { if (!cur) return; const was = playing; if (was) stopAll(); offset = Math.max(0, Math.min(cur.dur, t)); if (was) play(); else ui(); }
-function toggle() { if (!cur) return; playing ? pause() : play(); }
+function toggle() { if (!cur) return; if (guideWait === cur) return play(true); playing ? pause() : play(); }
 function ended() {
   stopAll(); offset = 0;
-  if (prefs.loop) { play(); return; }
+  if (prefs.loop) { play(true); return; }
   if (prefs.next) {
     const i = songs.findIndex(s => s.id === cur.meta.id);
     if (i >= 0 && i < songs.length - 1) { openSong(songs[i + 1]).then(() => play()); return; }
@@ -794,6 +829,7 @@ function ui() {
   $('tnext').classList.toggle('on', prefs.next);
   $('tchord').classList.toggle('on', !!prefs.ly);
   $('tclick').classList.toggle('on', !!prefs.click);
+  $('tguide').classList.toggle('on', guideOn()); auxUI();
   $('clickBar').classList.toggle('hidden', !cur || !prefs.click);
   $('ly').classList.toggle('hidden', !cur || !prefs.ly);
   $('nTracks').textContent = cur ? cur.tracks.length : 0;
@@ -903,6 +939,35 @@ function strip(t, i) {
       ${cur ? `<span class="sgrip" data-sg="${i}" title="Arraste para afinar ou alargar os faders; duplo clique volta ao normal"></span>` : ''}
     </div>`;
 }
+// Click e Voz guia: colunas próprias no mixer; o volume é deste aparelho e não passa pelo Master
+const AUX = {
+  C: { name: 'Click', color: '#b18cff', key: 'clickVol', ear: 'clickEar', on: () => !!prefs.click, tap: () => $('tclick').onclick(), bus: () => clickBus, gain: () => clickGain() },
+  G: { name: 'Voz guia', color: '#f783ac', key: 'guideVol', ear: 'guideEar', on: () => guideOn(), tap: () => $('vgOn').onclick(), bus: () => guideBus, gain: () => guideGain() },
+};
+const auxVol = k => prefs[AUX[k].key] ?? (k === 'C' ? 70 : 80);
+const auxStrip = k => `<div class="strip aux" id="st${k}" style="--tc:${AUX[k].color}">
+      <div class="sbtns"><button class="m" data-aux="${k}" aria-label="Ligar ou desligar ${AUX[k].name}">M</button></div>
+      <div class="fz">${fd('f' + k, auxVol(k), AUX[k].name).replace('class="fd', `data-aux="${k}" class="fd`)}<div class="meter"><b id="mt${k}"></b></div></div>
+      <div class="db" id="d${k}">${dbText(auxVol(k))}</div>
+      <div class="tn">${AUX[k].name}</div>
+      <button class="dl" data-ear="${k}"></button>
+    </div>`;
+// lado do fone: '' = os dois, 'L' = só esquerdo, 'R' = só direito (as faixas da música não mudam)
+const EARS = { '': 'Dois lados', L: 'Esquerdo', R: 'Direito' }, earOf = k => prefs[AUX[k].ear] || '';
+function auxBus(k) {
+  const x = AUX[k], b = ctx.createGain(), m = ctx.createChannelMerger(2); b.channelCount = 1; b.channelCountMode = 'explicit';
+  x.side = [0, 1].map(i => { const g = ctx.createGain(); g.gain.value = earOf(k) === 'LR'[1 - i] ? 0 : 1; b.connect(g); g.connect(m, 0, i); return g; });
+  m.connect(ctx.destination); x.an = ctx.createAnalyser(); x.an.fftSize = 1024; b.connect(x.an); return b;
+}
+function earNext(k) {
+  const x = AUX[k], v = { '': 'L', L: 'R', R: '' }[earOf(k)]; prefs[x.ear] = v; savePrefs(); auxUI();
+  if (x.side) x.side.forEach((g, i) => g.gain.setTargetAtTime(v === 'LR'[1 - i] ? 0 : 1, ctx.currentTime, .005));
+  toast(x.name + (v ? ' só no lado ' + EARS[v].toLowerCase() + ' do fone.' : ' nos dois lados do fone.'));
+}
+const EAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 17v-4a8 8 0 0 1 16 0v4M4 14h3v6H4zM17 14h3v6h-3z"/></svg>';
+function auxUI() {
+  document.querySelectorAll('[data-ear]').forEach(b => { const k = b.dataset.ear, v = earOf(k); b.innerHTML = EAR_SVG + EARS[v]; b.classList.toggle('one', !!v); b.setAttribute('aria-label', 'Lado do fone, ' + AUX[k].name + ': ' + EARS[v]); });
+   for (const k in AUX) { const st = $('st' + k); if (!st) continue; const on = AUX[k].on(); st.classList.toggle('off', !on); st.querySelector('.m').classList.toggle('on', !on); } }
 function mixSize() {
   const el = document.querySelector('.mix'), w = prefs.stripW, h = cur && prefs.mixH;
   el.classList.toggle('wsz', !!w); el.style.setProperty('--sw', (w || 100) + 'px');
@@ -915,7 +980,7 @@ function buildMixer() {
     $('strips').innerHTML = `<div class="mixEmpty"><div><b>Nenhuma música aberta</b><br>Escolha uma música do repertório ou toque aqui para adicionar um MP3 ou WAV</div><input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave" multiple class="fin" aria-label="Adicionar música"></div>`;
     $('mstrip').innerHTML = ''; applyMix(); return;
   }
-  $('strips').innerHTML = list().map(strip).join('');
+  $('strips').innerHTML = list().map(strip).join('') + auxStrip('C') + auxStrip('G'); auxUI();
   $('mstrip').innerHTML = `<div class="strip master">
       <div class="sbtns" style="visibility:hidden"><button tabindex="-1">S</button></div>
       <div class="fz">${fd('fM', masterVol, 'Master')}<div class="meter"><b id="mtM"></b></div><div class="meter"><b id="mtM2"></b></div></div>
@@ -932,10 +997,11 @@ function setVol(el, v, exact) {
   if (Math.abs(v - 100) <= (exact ? .05 : 2)) v = 100;
   setFd(el, v);
   if (el.id === 'fM') { masterVol = v; $('dM').textContent = dbText(v); }
+  else if (el.dataset.aux) { const k = el.dataset.aux, x = AUX[k]; prefs[x.key] = v; savePrefs(); $('d' + k).textContent = dbText(v); if (x.bus()) x.bus().gain.value = x.gain(); return; }
   else { const t = list()[el.dataset.i]; t.vol = v; $('d' + el.dataset.i).textContent = dbText(v); }
   applyMix();
 }
-const volOf = el => el.id === 'fM' ? masterVol : list()[el.dataset.i].vol;
+const volOf = el => el.id === 'fM' ? masterVol : el.dataset.aux ? auxVol(el.dataset.aux) : list()[el.dataset.i].vol;
 // anda em dB (gainOf é v², então dB = 40·log10); perto do fundo anda em linha reta até o -∞
 function nudge(el, db) {
   const v = volOf(el);
@@ -1013,6 +1079,8 @@ $('strips').addEventListener('click', e => {
   const rn = e.target.closest('[data-ren]'); if (rn) return renameTrack(+rn.dataset.ren);
   const td = e.target.closest('[data-tdel]'); if (td) return askDeleteTrack(+td.dataset.tdel);
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ear) return earNext(b.dataset.ear);
+  if (b.dataset.aux) return AUX[b.dataset.aux].tap();
   if (b.dataset.dl != null) return downloadTrack(+b.dataset.dl, b);
   const t = list()[b.dataset.i]; if (!t) return;
   if (b.classList.contains('s')) t.solo = !t.solo; else t.mute = !t.mute;
@@ -1064,9 +1132,9 @@ function setCurrent(meta, tracks) {
   closeColors();
   if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} });
   cur = { meta, tracks, dur: Math.max(...tracks.map(t => t.buf.duration)) };
-  chordsFor(cur); clickTaps = []; beatFor(cur);
+  guideWait = null; chordsFor(cur); if (guideOn() && !CH_ON()) lyAuto(cur); clickTaps = []; beatFor(cur);
   masterVol = meta.master ?? 100; offset = 0; peaks = null;
-  buildMixer(); renderSet(); ui(); drawWave();
+  buildMixer(); renderSet(); ui(); drawWave(); guideUI();
   const c = $('set').querySelector('.card.cur'); if (c) c.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
 }
 
@@ -1459,7 +1527,7 @@ async function deleteTrack(i) {
   await putSong(m).catch(() => {});
   c.dur = Math.max(...c.tracks.map(t => t.buf.duration)); peaks = null;
   buildMixer(); ui(); drawWave(); offset = Math.min(pos, c.dur);
-  if (was) play();
+  if (was) play(true);
   toast('Faixa “' + name + '” apagada.');
   if (cloudOn()) setTimeout(() => cloudSync(false), 800);
 }
@@ -1467,7 +1535,7 @@ $('cfmNo').onclick = () => { toDelete = null; toDelTrack = -1; $('cfm').classLis
 $('cfmYes').onclick = async () => {
   if (toDelTrack >= 0) { const i = toDelTrack; toDelTrack = -1; $('cfm').classList.add('hidden'); $('cfm').querySelector('h2').textContent = 'Apagar música?'; return deleteTrack(i); }
   const m = toDelete; toDelete = null; $('cfm').classList.add('hidden'); if (!m) return;
-  if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; buildMixer(); ui(); drawWave(); }
+  if (cur && cur.meta.id === m.id) { if (playing) stopAll(); if (cur) cur.tracks.forEach(t => { try { t.an.disconnect(); } catch (e) {} }); cur = null; offset = 0; buildMixer(); ui(); drawWave(); guideUI(); }
   await removeSong(m); renderSet(); toast('“' + m.name + '” apagada' + (cloudOn() ? ' deste e dos outros aparelhos.' : '.'));
 };
 /* ---------- entradas ---------- */
@@ -1822,7 +1890,7 @@ function lySave(c, ly) {
   const m = c.meta; m.lyric = Object.assign(ly, { at: Date.now() }); lyMsg = '';
   if (songs.includes(m)) putSong(m).catch(() => {});
   if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
-  if (cur === c) lyRender();
+  if (cur === c) { lyRender(); guideChanged(); }
 }
 /* letra com tempo no formato [mm:ss.xx] */
 function lyParse(s) {
@@ -2064,10 +2132,13 @@ const BEAT_SHIFT = 332;
 let beatTok = 0;
 async function beatFor(c, force, tap) {
   const tok = ++beatTok; const m = c.meta;
-  if (!prefs.click && !force) return clickUI();
+  beatBusy = null;
+  if (!prefs.click && !guideOn() && !force) return clickUI();
   if (m.beat && m.beat.v === BEAT_V && !force) return clickUI();
   $('clkBpm').innerHTML = '…<small>BPM</small>';
+  beatBusy = c;
   let b; try { b = await detectBeat(c.tracks, tok, tap && tap.bpm); } catch (e) { console.warn('click', e); b = null; }
+  if (tok === beatTok) beatBusy = null;
   if (b === undefined || tok !== beatTok || cur !== c) return;
   if (b && tap) { // a batida do TAP diz se o click fica no tempo ou no contratempo
     const per = 60 / b.bpm, L = b.beats, k = L.findIndex(t => t > tap.at), t = k > 0 ? L[k - 1] : L[0], u = (tap.at - t) / per;
@@ -2076,18 +2147,18 @@ async function beatFor(c, force, tap) {
   m.beat = b || { v: BEAT_V, bpm: 120, t0: 0, meter: 4, manual: true };
   if (force) { m.beat.at = Date.now(); beatPush(m); } // AUTO e TAP também valem para os outros aparelhos
   if (songs.includes(m)) putSong(m).catch(() => {});
-  clickUI(); clickReset();
+  clickUI(); clickReset(); guideChanged();
+  if (guideWait === c) play();
   if (!b) toast('Não consegui descobrir o andamento dessa música: use o TAP ou o − / +.');
 }
 function clickUI() {
   const b = cur && cur.meta.beat;
-  if (!$('clkVol').value || $('clkVol').dataset.init !== '1') { $('clkVol').value = prefs.clickVol ?? 70; $('clkVol').dataset.init = '1'; }
   $('clkBpm').innerHTML = (b ? (Math.round(b.bpm * 10) / 10) : '–') + '<small>BPM</small>';
   $('clkCount').querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', !!b && +x.dataset.m === b.meter));
   const n = b ? b.meter : 4; if ($('clkDots').children.length !== n) $('clkDots').innerHTML = Array.from({ length: n }, (_, i) => `<i>${i + 1}</i>`).join('');
 }
 let clickBus = null, clickNext = null, clickOsc = [], clickTimer = null, clickStartAt = -1, clickTaps = [];
-function clickGain() { const v = (prefs.clickVol ?? 70) / 100; return v * v * 1.2; }
+function clickGain() { const v = auxVol('C') / 100; return v * v * 1.2; }
 function clickStop() { clickOsc.forEach(o => { try { o.stop(); } catch (e) {} }); clickOsc = []; clickNext = null; }
 function clickReset() { clickStop(); clickStartAt = -1; }
 // tempo da batida i: lista detectada ou grade fixa (ajuste manual); off = ajuste fino do click em segundos
@@ -2112,7 +2183,7 @@ function beatAcc(b, i) {
 function clickTick() {
   if (!playing || !cur || !prefs.click || !cur.meta.beat || !ctx) return;
   const b = cur.meta.beat, per = 60 / b.bpm, now = ctx.currentTime, ahead = 0.15;
-  if (!clickBus) { clickBus = ctx.createGain(); clickBus.connect(ctx.destination); }
+  if (!clickBus) { clickBus = auxBus('C'); }
   clickBus.gain.value = clickGain();
   if (clickStartAt !== startAt || clickNext == null) { clickStartAt = startAt; const songNow = offset + Math.max(0, now - startAt); clickNext = beatIndexAt(b, songNow); }
   for (;;) {
@@ -2141,7 +2212,7 @@ let beatUp = null;
 function beatPush(m) { // junta vários toques seguidos num envio só; sem internet, a próxima sincronização envia
   clearTimeout(beatUp); beatUp = setTimeout(() => { if (cloudOn() && m.cloud && beatAt(m.beat)) cloudTracks(m).catch(() => {}); }, 1200);
 }
-function beatSave() { cur.meta.beat.manual = true; cur.meta.beat.at = Date.now(); beatPush(cur.meta); putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); }
+function beatSave() { cur.meta.beat.manual = true; cur.meta.beat.at = Date.now(); beatPush(cur.meta); putSong(cur.meta).catch(() => {}); clickUI(); clickReset(); guideChanged(); }
 const beatNow = () => heard(position());
 function beatNear(b, t) { const k = beatIndexAt(b, t); return k > 0 && t - beatTime(b, k - 1) < beatTime(b, k) - t ? k - 1 : k; }
 function setBpm(d) { // vira grade fixa a partir da batida de agora, sem perder o tempo 1
@@ -2157,10 +2228,8 @@ $('ckGrip').addEventListener('pointerdown', e => { if (e.button !== 0) return; e
 $('ckGrip').addEventListener('pointermove', e => { if (ckD && e.pointerId === ckD.id && e.clientY !== ckD.y) clkSize(ckD.z * (ckD.h + e.clientY - ckD.y) / ckD.h); });
 for (const n of ['pointerup', 'pointercancel']) $('ckGrip').addEventListener(n, () => { if (!ckD) return; ckD = null; $('ckGrip').classList.remove('on'); savePrefs(); });
 $('ckGrip').addEventListener('dblclick', () => { clkSize(null); savePrefs(); });
-$('clickBar').addEventListener('wheel', e => { if (e.target.closest('.vol') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); clkSize((prefs.clkZ || 1) - Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0005); clearTimeout(ckT); ckT = setTimeout(savePrefs, 300); }, { passive: false });
+$('clickBar').addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); clkSize((prefs.clkZ || 1) - Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0005); clearTimeout(ckT); ckT = setTimeout(savePrefs, 300); }, { passive: false });
 $('tclick').onclick = () => { prefs.click = !prefs.click; savePrefs(); ui(); if (prefs.click && cur) beatFor(cur); toast(prefs.click ? 'Click ligado.' : 'Click desligado.'); };
-$('clkVol').addEventListener('wheel', e => { e.preventDefault(); const el = $('clkVol'); el.value = +el.value - Math.sign(e.deltaY) * 5; el.dispatchEvent(new Event('input')); }, { passive: false });
-$('clkVol').oninput = e => { prefs.clickVol = +e.target.value; savePrefs(); if (clickBus) clickBus.gain.value = clickGain(); };
 $('clkMinus').onclick = () => setBpm(-1);
 $('clkPlus').onclick = () => setBpm(1);
 // metade / dobro: mantém as batidas detectadas (tira uma sim, uma não, ou coloca uma no meio)
@@ -2187,6 +2256,122 @@ $('clkTap').onclick = () => {
   // parou de bater: acha o andamento exato perto do que foi batido
   tapT = setTimeout(() => { if (cur !== c) return; clickTaps = []; if (!was) { const m = (c.meta.beat || {}).meter || 4; c.meta.beat = { v: BEAT_V, bpm: Math.round(bpm * 10) / 10, t0: at, meter: m }; return beatSave(); } toast('Acertando o click pelo seu TAP…'); beatFor(c, true, { bpm, at }); }, 1300);
 };
+
+/* ---------- voz guia: "1, 2, 3, 4, Intro" antes de começar e "Refrão" um pouco antes de cada refrão ----------
+   meta.guide = { at, r: [segundos] } — refrões marcados à mão; sem isso, vale o que a letra repete */
+var guideWait, beatBusy; // música esperando o andamento para tocar / música com o andamento sendo descoberto
+const guideOn = () => prefs.guide !== false;
+const guideGain = () => { const v = auxVol('G') / 100; return v * v * 1.5; };
+const guideBuf = {}; let guideBus = null, guideSrc = [], guideSong = null, guideRep = null;
+(async () => { // abre as palavras já no começo, corta o silêncio e iguala o volume
+  const W = window.VOZ_GUIA, O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!W || !O) return;
+  const oc = new O(1, 1, SR);
+  for (const k in W) try {
+    const u = Uint8Array.from(atob(W[k]), c => c.charCodeAt(0));
+    const b = await new Promise((res, rej) => { const p = oc.decodeAudioData(u.buffer, res, rej); if (p && p.catch) p.catch(rej); });
+    const d = b.getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); if (!pk) continue;
+    let i = 0, j = d.length - 1; while (Math.abs(d[i]) < pk * .06) i++; while (Math.abs(d[j]) < pk * .02) j--;
+    i = Math.max(0, i - Math.round(b.sampleRate * .008)); const n = oc.createBuffer(1, j - i + 1, b.sampleRate), o = n.getChannelData(0);
+    for (let q = 0; q < o.length; q++) o[q] = d[i + q] * .95 / pk; guideBuf[k] = n;
+  } catch (e) { console.warn('voz guia', k, e); }
+})();
+// o andamento só serve para a contagem se foi descoberto ou ajustado à mão
+const guideBeat = c => { const b = c.meta.beat; return b && b.v === BEAT_V && (b.beats || b.at) ? b : null; };
+function guideSnap(c, t) { // tempo 1 mais perto
+  const b = guideBeat(c); if (!b) return t;
+  const k = beatNear(b, t), a = beatAcc(b, k), x = beatTime(b, k - a), y = beatTime(b, k - a + b.meter);
+  return Math.max(0, Math.abs(x - t) <= Math.abs(y - t) ? x : y);
+}
+/* refrão pela letra: os versos que mais se repetem; empate, fica o trecho mais forte da música */
+function guideFind(c) {
+  const ly = lyOf(c); if (!ly || ly.est) return [];
+  if (guideRep && guideRep.ly === ly) return guideRep.r;
+  const L = ly.l.map(([t, x]) => [t, lyNorm(x)]), pair = i => i + 1 < L.length && L[i][1] && L[i + 1][1] ? L[i][1] + '|' + L[i + 1][1] : '';
+  const cnt = {}, last = {}; L.forEach((_, i) => { const p = pair(i); if (p && !(last[p] > i - 2)) { cnt[p] = (cnt[p] || 0) + 1; last[p] = i; } });
+  const mx = Math.max(0, ...Object.values(cnt)); let r = [];
+  if (mx >= 2) {
+    const gaps = L.slice(1).map((x, i) => x[0] - L[i][0]).sort((a, b) => a - b), gap = Math.max(6, gaps[gaps.length >> 1] * 1.8);
+    const heads = {}; let run = null; // cada bloco repetido começa depois de uma pausa, ou quando o primeiro verso volta
+    L.forEach((x, i) => {
+      if (cnt[pair(i)] !== mx) { run = null; return; }
+      if (run === null || x[1] === run || x[0] - L[i - 1][0] > gap) { run = x[1]; (heads[run] = heads[run] || []).push(x[0]); }
+    });
+    const loud = t => { let s = 0, n = 0; for (const k of c.tracks) { if (roleOf(k) === 'Original' && c.tracks.length > 1) continue; const d = k.buf.getChannelData(0), e = Math.min(d.length, (t + 10) * SR); for (let i = Math.max(0, Math.floor(t * SR)); i < e; i += 37) { s += d[i] * d[i]; n++; } } return n ? Math.sqrt(s / n) : 0; };
+    let best = -1; for (const h in heads) { const T = heads[h], v = T.length * 10 + T.reduce((a, t) => a + loud(t), 0) / T.length; if (T.length >= 2 && v > best) { best = v; r = T; } }
+  }
+  r = r.map(t => t + (ly.off || 0)).filter((t, i, a) => t >= 0 && t < c.dur && (!i || t - a[i - 1] > 8));
+  guideRep = { ly, r }; return r;
+}
+const guideMarks = c => c.meta.guide ? c.meta.guide.r : guideFind(c).map(t => guideSnap(c, t));
+// contagem: termina no primeiro tempo 1 depois que a música começa a soar
+function guideIntro() {
+  const b = guideBeat(cur); let on = cur.dur;
+  for (const t of cur.tracks) { const d = t.buf.getChannelData(0); for (let i = 0, e = Math.min(d.length, on * SR); i < e; i += 8) if (Math.abs(d[i]) > .02) { on = i / SR; break; } }
+  if (on >= cur.dur) on = 0;
+  const marks = guideMarks(cur), first = t => marks.some(m => Math.abs(m - t) < 1.5) ? 'refrao' : 'intro';
+  if (!b) return { lead: Math.max(0, 1 - on), cues: [[on - 1, first(on)]] };
+  let k = beatIndexAt(b, Math.max(0, on - .12)); while (beatAcc(b, k)) k++;
+  const T = beatTime(b, k), per = beatTime(b, k + 1) - T, N = b.meter === 2 ? 4 : b.meter, cues = [];
+  const say = Math.ceil(.8 / per), a = T - (N + say) * per; // 1, 2, 3, 4… “Intro” e a música entra
+  for (let j = 0; j < N; j++) cues.push([a + j * per, String(j + 1)]);
+  cues.push([T - say * per, first(T)]);
+  return { lead: Math.max(0, .02 - a), end: T, cues };
+}
+function guideSay(k, tSong, song) {
+  const b = guideBuf[k], at = startAt + tSong - offset; if (!b || at < ctx.currentTime - .02) return;
+  if (!guideBus) { guideBus = auxBus('G'); } // fora do Master e do fade
+  guideBus.gain.value = guideGain();
+  const s = ctx.createBufferSource(); s.buffer = b; s.connect(guideBus); s.start(Math.max(at, ctx.currentTime)); s.word = k; s.song = song;
+  guideSrc.push(s); s.onended = () => { guideSrc = guideSrc.filter(x => x !== s); };
+}
+function guideStop(only) { guideSrc = guideSrc.filter(s => { if (only && !s.song) return true; try { s.stop(); } catch (e) {} return false; }); if (!only) guideSong = null; }
+function guideRefs() { // "Refrão" cai de 1 a 2 segundos antes, em cima de uma batida
+  const b = guideBeat(cur), end = guideSong ? guideSong.end || 0 : -1;
+  for (const t of guideMarks(cur)) {
+    if (guideSong && t < end + 1.5) continue; // já anunciado na contagem
+    let a = t - 1.2; if (b) { let k = beatNear(b, t); while (t - beatTime(b, k) < .9) k--; a = beatTime(b, k); }
+    guideSay('refrao', a, true);
+  }
+}
+function guidePlay(intro) {
+  guideStop(); if (!guideOn()) return;
+  guideSong = intro; if (intro) for (const [t, k] of intro.cues) guideSay(k, t);
+  guideRefs();
+}
+function guideHold() { // espera o andamento; tocar de novo começa sem contagem
+  const c = guideWait = cur; toast('Preparando a contagem… Toque no play de novo para começar sem ela.');
+  setTimeout(() => { if (guideWait === c && cur === c) play(true); }, 12000);
+}
+function guideChanged() { guideUI(); if (cur && playing && guideOn()) { guideStop(true); guideRefs(); } }
+function guideUI() {
+  const M = cur ? guideMarks(cur) : [], on = guideOn(), hand = !!(cur && cur.meta.guide);
+  $('vgMarks').innerHTML = on && cur ? M.map(t => `<i style="left:${t / cur.dur * 100}%"></i>`).join('') : '';
+  $('vgOn').textContent = on ? 'LIGADA · toque para desligar' : 'DESLIGADA · toque para ligar'; $('vgOn').classList.toggle('on', on); $('vgOn').setAttribute('aria-checked', on);
+  $('vgMark').disabled = !cur; $('vgAuto').classList.toggle('hidden', !hand);
+  $('vgMsg').textContent = !cur ? 'Abra uma música para marcar o refrão.' : M.length ? (hand ? 'Refrões desta música:' : 'Refrões achados pela letra. Confira e, se precisar, corrija:') : 'Sem refrão marcado. Toque a música e aperte o botão acima bem na hora em que o refrão começar.';
+  $('vgList').innerHTML = M.map((t, i) => `<span><button data-go="${i}" title="Ouvir um pouco antes">${fmt(t)}</button><button data-rm="${i}" aria-label="Tirar o refrão de ${fmt(t)}">×</button></span>`).join('');
+}
+function guideSave(r) {
+  const m = cur.meta; m.guide = { at: Date.now(), r: r.map(t => Math.round(t * 1e3) / 1e3).sort((a, b) => a - b) };
+  guideChanged(); if (songs.includes(m)) putSong(m).catch(() => {});
+  if (cloudOn() && m.cloud) cloudTracks(m).catch(() => {}); // sem internet, a próxima sincronização envia
+}
+$('tguide').onclick = () => { $('vg').classList.toggle('hidden'); guideUI(); };
+$('vgX').onclick = () => $('vg').classList.add('hidden');
+$('vgOn').onclick = () => {
+  prefs.guide = !guideOn(); savePrefs(); ui(); guideUI();
+  if (!guideOn()) { guideStop(); if (guideWait) play(true); return; }
+  if (cur) { if (!CH_ON()) lyAuto(cur); if (!cur.meta.beat && beatBusy !== cur) beatFor(cur); if (playing) guideRefs(); }
+};
+$('vgMark').onclick = () => {
+  if (!cur) return; if (!playing) return toast('Toque a música e aperte bem na hora em que o refrão começar.');
+  const t = guideSnap(cur, beatNow()); guideSave(guideMarks(cur).filter(x => Math.abs(x - t) > 4).concat(t)); toast('Refrão marcado em ' + fmt(t) + '.');
+};
+$('vgList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !cur) return; const M = guideMarks(cur);
+  if (b.dataset.rm) guideSave(M.filter((_, i) => i !== +b.dataset.rm)); else seek(Math.max(.1, M[+b.dataset.go] - 5));
+});
+$('vgAuto').onclick = () => { if (!cur) return; const f = guideFind(cur).map(t => guideSnap(cur, t)); if (!f.length) return toast('A letra desta música não mostra onde é o refrão: marque com o botão.'); guideSave(f); };
 
 /* ---------- app instalável (celular e tablet) e tela fixa ---------- */
 const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
@@ -2217,6 +2402,7 @@ function frame(ts) {
       const v = playing ? meterH(peakOf(t.an)) : 0; t.lvl = Math.max(v, t.lvl - 2.5);
       const el = $('mt' + i); if (el) el.style.height = t.lvl + '%';
     });
+    for (const k in AUX) { const x = AUX[k], el = $('mt' + k); x.lvl = Math.max(playing && x.an ? meterH(peakOf(x.an)) : 0, (x.lvl || 0) - 2.5); if (el) el.style.height = x.lvl + '%'; }
     if (masterAn) { const v = playing ? meterH(peakOf(masterAn)) : 0; cur.mlvl = Math.max(v, (cur.mlvl || 0) - 2.5); for (const id of ['mtM', 'mtM2']) { const el = $(id); if (el) el.style.height = cur.mlvl + '%'; } }
     chordFrame(p); clickDots(p);
   } else $('ph').style.left = '0%';
